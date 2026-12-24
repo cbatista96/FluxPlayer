@@ -4,6 +4,7 @@ param(
     [string]$IdentityName,
     [string]$Publisher,
     [string]$PublisherDisplayName,
+    [string]$AppDisplayName = 'FluxPlayer',
     [switch]$Preview
 )
 $ErrorActionPreference = 'Stop'
@@ -48,6 +49,9 @@ $identity.SetAttribute('Name', $IdentityName)
 $identity.SetAttribute('Publisher', $Publisher)
 $identity.SetAttribute('Version', "$($metadata.version).0")
 $xml.SelectSingleNode('/p:Package/p:Properties/p:PublisherDisplayName', $ns).InnerText = $PublisherDisplayName
+$xml.SelectSingleNode('/p:Package/p:Properties/p:DisplayName', $ns).InnerText = $AppDisplayName
+$ns.AddNamespace('uap', 'http://schemas.microsoft.com/appx/manifest/uap/windows10')
+$xml.SelectSingleNode('/p:Package/p:Applications/p:Application/uap:VisualElements', $ns).SetAttribute('DisplayName', $AppDisplayName)
 $xml.Save((Join-Path $stage 'AppxManifest.xml'))
 $nuget = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path ([Environment]::GetFolderPath('UserProfile')) '.nuget/packages' }
 $makeAppx = (Get-Command makeappx.exe -ErrorAction SilentlyContinue).Source
