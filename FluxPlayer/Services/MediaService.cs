@@ -10,7 +10,7 @@ public partial class MediaService : IDisposable
     private readonly string? _pluginDirectory;
     private readonly bool _hardwareDecoding;
     private readonly string _hardwareDecoder;
-    private readonly string? _videoOutputModule;
+    private string? _videoOutputModule;
     private readonly bool _adaptiveCacheBySource;
     private readonly bool _ultraFastStartup;
     private readonly bool _enableDiagnosticLogging;
@@ -19,7 +19,7 @@ public partial class MediaService : IDisposable
     private readonly SemaphoreSlim _durationParseGate = new(1, 1);
     private int _recoveringProfile;
     private StreamWriter? _diagnosticWriter;
-    private readonly List<PlaybackProfile> _playbackProfiles;
+    private List<PlaybackProfile> _playbackProfiles;
     private int _activePlaybackProfileIndex;
     private string? _currentSourcePath;
     private Media? _currentMedia;
@@ -49,6 +49,14 @@ public partial class MediaService : IDisposable
     public event EventHandler? EncounteredError;
     public event EventHandler<MediaPlayerVoutEventArgs>? VoutChanged;
     public event EventHandler? TracksChanged;
+
+    private long _transportGeneration;
+    /// <summary>
+    /// Advances after the previous native source has stopped (Play/Stop). Native callbacks run before
+    /// that stop returns, so a subscriber that captures this value inside the callback can recognize
+    /// work that was queued for a source the user has since replaced or stopped.
+    /// </summary>
+    public long TransportGeneration => Interlocked.Read(ref _transportGeneration);
 
     public MediaService(
         bool hardwareDecoding = true,
@@ -148,6 +156,7 @@ public partial class MediaService : IDisposable
         MediaPlayer.Playing += (s, e) =>
         {
             WriteDiagnostic($"Playing | Profile={GetActivePlaybackProfileName()}");
+            ReapplyPendingPause();
             ScheduleAudioChannelRouting();
             Playing?.Invoke(s, EventArgs.Empty);
         };
@@ -185,6 +194,7 @@ public partial class MediaService : IDisposable
         lock (_playbackStateLock)
         {
             if (_disposed) return;
+            _pauseRequested = false;
             _sourceGeneration++; UsesSubtitleSoftwareFallback = false; _opaqueVideoSurface = false; _externalSubtitleSources.Clear(); _externalAudioSources.Clear(); SeedExternalSources(path);
             bool resetCrop = CurrentCrop != null;
             _presentation = _presentation with { View = new() };
@@ -195,12 +205,13 @@ public partial class MediaService : IDisposable
             try
             {
                 if (MediaPlayer.Media != null || MediaPlayer.IsPlaying)
-                    MediaPlayer.Stop();
+                    StopNative();
             }
             catch
             {
 
             }
+            Interlocked.Increment(ref _transportGeneration);
 
             _currentSourcePath = path;
             if (resetCrop && _memoryCropPresenters == 0) MediaPlayer.CropGeometry = "";
@@ -210,8 +221,30 @@ public partial class MediaService : IDisposable
         }
     }
 
+    private const int SubtitleStopSettleMs = 40, SubtitleStopPausedMs = 100, SubtitleStopLimitMs = 600;
+
+    // VLC 3 tears the video output down before the subtitle decoder. A cue that is still being decoded then
+    // waits about six seconds for an output that no longer exists, and Stop waits with it. This only happens
+    // until the first cues have been presented, so the subtitle track is released first during that window.
+    private void StopNative()
+    {
+        if (MediaPlayer.Spu >= 0 && MediaPlayer.VideoTrackCount > 0 && MediaPlayer.Time < 1000
+            && MediaPlayer.State is VLCState.Opening or VLCState.Buffering or VLCState.Playing or VLCState.Paused)
+        {
+            MediaPlayer.SetSpu(-1);
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            while (timer.ElapsedMilliseconds < SubtitleStopSettleMs
+                || MediaPlayer.Time <= 0 && MediaPlayer.State is not (VLCState.Stopped or VLCState.Ended or VLCState.Error)
+                    && timer.ElapsedMilliseconds < (MediaPlayer.State == VLCState.Paused ? SubtitleStopPausedMs : SubtitleStopLimitMs))
+                Thread.Sleep(5);
+        }
+        MediaPlayer.Stop();
+    }
     private void PlayWithActiveProfile(string path)
     {
+        // Replacing a running input also stops it, so it needs the same subtitle precaution.
+        if (MediaPlayer.Media != null && MediaPlayer.State is VLCState.Opening or VLCState.Buffering or VLCState.Playing or VLCState.Paused)
+            StopNative();
         var prev = _currentMedia;
         var profile = _playbackProfiles[_activePlaybackProfileIndex];
         WriteDiagnostic($"PlayWithActiveProfile | Name={profile.Name} | Hw={profile.HardwareDecoding} | Vout={profile.VideoOutputModule ?? "auto"}");
@@ -282,7 +315,7 @@ public partial class MediaService : IDisposable
             WriteDiagnostic($"TryRecoverVideoOutput | SwitchedProfile={GetActivePlaybackProfileName()} | ResumeTime={resumeTime}");
 
             if (resumeTime > 0)
-                _ = Task.Delay(120).ContinueWith(_ => SeekTo(resumeTime));
+                DeferForCurrentSource(() => SeekTo(resumeTime));
 
             return true;
         }
@@ -300,8 +333,35 @@ public partial class MediaService : IDisposable
     public int GetVideoTrackCount() => MediaPlayer.VideoTrackCount;
     public string GetActivePlaybackProfileName() => _playbackProfiles[_activePlaybackProfileIndex].Name;
 
+    /// <summary>Runs short deferred work only if the source it was requested for is still the active one.</summary>
+    private void DeferForCurrentSource(Action action)
+    {
+        long generation = Interlocked.Read(ref _sourceGeneration);
+        _ = Task.Delay(120).ContinueWith(_ =>
+        {
+            lock (_playbackStateLock)
+                if (!_disposed && generation == _sourceGeneration) action();
+        });
+    }
+
+    private volatile bool _pauseRequested;
+
+    // VLC 3 drops a pause that arrives while an input is opening and then reports Playing. The callback
+    // must return before the player is commanded again, so the request is repeated from the thread pool.
+    private void ReapplyPendingPause()
+    {
+        if (!_pauseRequested) return;
+        long generation = Interlocked.Read(ref _sourceGeneration);
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            lock (_playbackStateLock)
+                if (!_disposed && _pauseRequested && generation == _sourceGeneration) MediaPlayer.SetPause(true);
+        });
+    }
+
     public void Play()
     {
+        _pauseRequested = false;
         if (Realtime is { } realtime) { realtime.Play(); Playing?.Invoke(this, EventArgs.Empty); return; }
         if (MediaPlayer.Media == null)
             return;
@@ -326,6 +386,7 @@ public partial class MediaService : IDisposable
         if (MediaPlayer.Media == null)
             return;
 
+        _pauseRequested = MediaPlayer.State is not (VLCState.Stopped or VLCState.Ended or VLCState.Error);
         if (!MediaPlayer.IsPlaying)
             return;
 
@@ -352,12 +413,21 @@ public partial class MediaService : IDisposable
         StopRealtime();
         lock (_playbackStateLock)
         {
+            _pauseRequested = false;
             _sourceGeneration++;
             _subtitleTransition?.Cancel();
             Interlocked.Exchange(ref _recoveringProfile, 0);
             if (!_disposed && MediaPlayer.Media != null)
-                MediaPlayer.Stop();
+                StopNative();
+            Interlocked.Increment(ref _transportGeneration);
         }
+    }
+
+    /// <summary>Plays the current media again from its start, keeping its attached subtitle and audio sources.</summary>
+    public void Restart()
+    {
+        Stop();
+        Play();
     }
 
     public bool IsPlaying => Realtime?.IsPlaying ?? MediaPlayer.IsPlaying;
@@ -419,7 +489,7 @@ public partial class MediaService : IDisposable
 
         if (!seekApplied)
         {
-            _ = Task.Delay(120).ContinueWith(_ =>
+            DeferForCurrentSource(() =>
             {
                 try
                 {
@@ -622,7 +692,7 @@ public partial class MediaService : IDisposable
         StopSnapshotOperations();
         // No native media parse may outlive the LibVLC instance it belongs to.
         _durationParseGate.Wait();
-        try { MediaPlayer.Stop(); } catch { }
+        try { StopNative(); } catch { }
         lock (_playbackStateLock)
         {
             _currentMedia?.Dispose();
@@ -711,6 +781,13 @@ public partial class MediaService : IDisposable
         {
             return false;
         }
+    }
+
+    public void SetPreferredVideoOutput(string? videoOutputModule)
+    {
+        _videoOutputModule = string.IsNullOrWhiteSpace(videoOutputModule) ? null : videoOutputModule.Trim();
+        _playbackProfiles = BuildPlaybackProfiles(_hardwareDecoding, _videoOutputModule);
+        _activePlaybackProfileIndex = 0;
     }
 
     private static List<PlaybackProfile> BuildPlaybackProfiles(bool preferredHardwareDecoding, string? preferredVideoOutput)

@@ -8,11 +8,12 @@ using Wpf.Ui.Controls;
 
 namespace FluxPlayer.Services;
 
-public static class ThemeService
+public static partial class ThemeService
 {
     private static Color? _customAccent;
     private static bool _accentResourcesOverridden;
-    public static void SetCustomAccent(string hex) { if (hex == "" && _customAccent == null) return; _customAccent = hex == "" ? null : (Color)ColorConverter.ConvertFromString(hex); ApplyDialogPalette(_lastWpfUiTheme == ApplicationTheme.Light); }
+    private static bool _paletteIsLight;
+    public static void SetCustomAccent(string hex) { if (hex == "" && _customAccent == null) return; _customAccent = hex == "" ? null : (Color)ColorConverter.ConvertFromString(hex); ApplyDialogPalette(_paletteIsLight); }
     public static AppTheme GetTheme(Window window) =>
         _windowThemes.TryGetValue(window, out var box) ? box.Theme : AppTheme.DarkMica;
     [DllImport("dwmapi.dll", PreserveSig = true)]
@@ -72,7 +73,7 @@ public static class ThemeService
     private const int WM_NCACTIVATE = 0x0086;
     private static ApplicationTheme? _lastWpfUiTheme;
 
-    private static WindowBackdropType BackdropFor(AppTheme theme) => theme switch
+    private static WindowBackdropType BackdropFor(AppTheme theme) => HighContrast ? WindowBackdropType.None : theme switch
     {
         AppTheme.AcrylicBlur => WindowBackdropType.Acrylic,
 
@@ -112,6 +113,11 @@ public static class ThemeService
     {
         if (!_windowThemes.TryGetValue(window, out var box)) return;
         bool active = !_frameState.TryGetValue(window, out var st) || st.Active;
+        if (HighContrast)
+        {
+            window.Background = box.Theme == AppTheme.LightMica ? Brushes.White : BlackBrush;
+            return;
+        }
 
         if (box.Theme != AppTheme.FullBlack && window is FluentWindow { WindowBackdropType: WindowBackdropType.None })
             return;
@@ -128,6 +134,7 @@ public static class ThemeService
     public static void ApplyDialogPalette(bool light)
     {
         var res = Application.Current?.Resources;
+        _paletteIsLight = light;
         if (res == null) return;
 
         void Set(string name, uint dark, uint lightArgb)
@@ -155,6 +162,7 @@ public static class ThemeService
         Set("FxAccentSoft", 0x1A60CDFF, 0x14005FB8);
         Set("FxAccentBorder", 0x4060CDFF, 0x55005FB8);
         Set("FxDangerText", 0xFFFFC2C2, 0xFFB42318);
+        Set("FxErrorText", 0xFFFF6B6B, 0xFFC42B1C);
         Set("FxDangerBg", 0x33E5484D, 0x14D92D20);
         Set("FxDangerBorder", 0x66E5484D, 0x55D92D20);
         Set("FxSuccessText", 0xFFA6F4B5, 0xFF0F7B0F);
@@ -164,12 +172,13 @@ public static class ThemeService
         Set("FxDialogSurface", 0xF71A1D26, 0xFAFBFBFD);
         Set("FxDialogBorder", 0x38FFFFFF, 0x26000000);
         Set("FxWarnText", 0xFFFFD27A, 0xFF8A5300);
+        ApplyContrastPalette(res, light, Set);
         if (_customAccent is { } accent)
         {
             _accentResourcesOverridden = true;
-            var brush = Freeze(new SolidColorBrush(accent)); Color readable = ReadableAccent(accent, light ? Color.FromRgb(251, 251, 253) : Color.FromRgb(26, 29, 38));
+            var brush = Freeze(new SolidColorBrush(accent)); Color readable = ReadableAccent(accent, HighContrast ? light ? Colors.White : Colors.Black : light ? Color.FromRgb(251, 251, 253) : Color.FromRgb(26, 29, 38));
             var text = Freeze(new SolidColorBrush(readable)); res["FxAccentTextBrush"] = text; res["FxAccentTextColor"] = readable;
-            Color soft = Color.FromArgb(30, accent.R, accent.G, accent.B), border = Color.FromArgb(90, accent.R, accent.G, accent.B);
+            Color soft = HighContrast ? light ? Rgb(0xDADADA) : Rgb(0x3A3A3A) : Color.FromArgb(30, accent.R, accent.G, accent.B), border = HighContrast ? readable : Color.FromArgb(90, accent.R, accent.G, accent.B);
             res["FxAccentSoftBrush"] = Freeze(new SolidColorBrush(soft)); res["FxAccentSoftColor"] = soft;
             res["FxAccentBorderBrush"] = Freeze(new SolidColorBrush(border)); res["FxAccentBorderColor"] = border;
             res["AccentFillColorDefaultBrush"] = brush; res["AccentTextFillColorPrimaryBrush"] = text;

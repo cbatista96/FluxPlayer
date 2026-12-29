@@ -101,7 +101,7 @@
                         <TextBlock Grid.Row="0" Text="" FontFamily="Segoe Fluent Icons" FontSize="28" Foreground="{DynamicResource FxAccentTextBrush}" HorizontalAlignment="Center" Margin="0,18,0,12" />
 
                         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-                            <ListBox x:Name="CategoryList" Background="Transparent" BorderThickness="0" SelectionChanged="CategoryList_SelectionChanged" SelectedIndex="0">
+                            <ListBox x:Name="CategoryList" AutomationProperties.Name="Settings categories" Background="Transparent" BorderThickness="0" SelectionChanged="CategoryList_SelectionChanged" SelectedIndex="0">
                                 <ListBox.ItemContainerStyle>
                                     <Style TargetType="ListBoxItem">
                                         <Setter Property="Padding" Value="14,10" />
@@ -179,22 +179,6 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock Text="Theme" Style="{StaticResource OptTitle}" />
-                                        <TextBlock Text="Change the window appearance (Mica, Acrylic, Black)" Style="{StaticResource OptSub}" />
-                                    </StackPanel>
-                                    <ComboBox x:Name="ThemeComboSetting" Grid.Column="1" Width="160" VerticalContentAlignment="Center">
-                                        <ComboBoxItem Content="Dark Mica" Tag="DarkMica" />
-                                        <ComboBoxItem Content="Light Mica" Tag="LightMica" />
-                                        <ComboBoxItem Content="Full Black" Tag="FullBlack" />
-                                        <ComboBoxItem Content="Acrylic Blur" Tag="AcrylicBlur" />
-                                    </ComboBox>
-                                </Grid>
-                            </Border>
-
-                            <Border Style="{StaticResource OptionCard}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <StackPanel>
                                         <TextBlock Text="Language" Style="{StaticResource OptTitle}" />
                                         <TextBlock Text="Interface language" Style="{StaticResource OptSub}" />
                                     </StackPanel>
@@ -228,11 +212,40 @@
                                         <TextBlock Text="When opening files" Style="{StaticResource OptTitle}" />
                                         <TextBlock Text="Behavior when opening media files" Style="{StaticResource OptSub}" />
                                     </StackPanel>
-                                    <ComboBox x:Name="FileOpenCombo" Grid.Column="1" Width="220" VerticalContentAlignment="Center">
+                                    <ComboBox x:Name="FileOpenCombo" Grid.Column="1" Width="240" VerticalContentAlignment="Center">
                                         <ComboBoxItem Content="Open similar files together" Tag="OpenSimilarTogether" />
                                         <ComboBoxItem Content="Selected file only" Tag="OpenOnlyOne" />
                                         <ComboBoxItem Content="Add to playlist" Tag="AddToPlaylist" />
                                     </ComboBox>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Text="Appearance" Style="{StaticResource SubsectionHdr}" />
+
+                            <Border Style="{StaticResource OptionCard}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Theme" Style="{StaticResource OptTitle}" />
+                                        <TextBlock Text="Change the window appearance (Mica, Acrylic, Black)" Style="{StaticResource OptSub}" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="ThemeComboSetting" Grid.Column="1" Width="160" VerticalContentAlignment="Center">
+                                        <ComboBoxItem Content="Dark Mica" Tag="DarkMica" />
+                                        <ComboBoxItem Content="Light Mica" Tag="LightMica" />
+                                        <ComboBoxItem Content="Full Black" Tag="FullBlack" />
+                                        <ComboBoxItem Content="Acrylic Blur" Tag="AcrylicBlur" />
+                                    </ComboBox>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource OptionCard}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="High contrast" Style="{StaticResource OptTitle}" />
+                                        <TextBlock Text="Solid backgrounds, visible outlines and full-strength text, in light or dark according to the theme" Style="{StaticResource OptSub}" />
+                                    </StackPanel>
+                                    <CheckBox x:Name="HighContrastToggle" Grid.Column="1" VerticalAlignment="Center" />
                                 </Grid>
                             </Border>
 
@@ -1778,17 +1791,6 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock Text="High contrast mode" Style="{StaticResource OptTitle}" />
-                                        <TextBlock Text="Increase contrast for improved visibility" Style="{StaticResource OptSub}" />
-                                    </StackPanel>
-                                    <CheckBox x:Name="HighContrastToggle" Grid.Column="1" VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
-
-                            <Border Style="{StaticResource OptionCard}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <StackPanel>
                                         <TextBlock Text="Reduce motion" Style="{StaticResource OptTitle}" />
                                         <TextBlock Text="Reduce animations and transitions" Style="{StaticResource OptSub}" />
                                     </StackPanel>
@@ -1947,6 +1949,8 @@
                                     </TextBlock>
                                     <Rectangle Height="1" Fill="{DynamicResource FxDividerBrush}" Margin="0,14" />
                                     <TextBlock x:Name="SettingsPathLabel" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                                    <Button x:Name="CheckUpdatesButton" Content="Check now" Style="{StaticResource ActionBtn}" Margin="0,14,0,0" HorizontalAlignment="Left" Click="CheckUpdatesBtn_Click" />
+                                    <TextBlock x:Name="UpdateStatusLabel" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </Border>
 

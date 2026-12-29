@@ -1,4 +1,4 @@
-<ui:FluentWindow x:Class="FluxPlayer.Windows.MediaCatalogWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" Title="Saved media · FluxPlayer" Width="1120" Height="760" MinWidth="940" MinHeight="660" ExtendsContentIntoTitleBar="True" WindowStartupLocation="CenterOwner" WindowBackdropType="Mica" Background="Transparent">
+<ui:FluentWindow x:Class="FluxPlayer.Windows.MediaCatalogWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:fx="clr-namespace:FluxPlayer.Windows" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" Title="Saved media · FluxPlayer" Width="1120" Height="760" MinWidth="940" MinHeight="660" ExtendsContentIntoTitleBar="True" WindowStartupLocation="CenterOwner" WindowBackdropType="Mica" Background="Transparent">
  <ui:FluentWindow.Resources>
   <Style TargetType="ListBoxItem">
    <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
@@ -52,7 +52,7 @@
    </Grid>
   </Grid>
   <StackPanel Grid.Row="3" Margin="0,16,0,0"><WrapPanel><Button Content="Play selected" Click="Play_Click" Padding="14,8" Margin="0,0,8,8"/><Button Content="Add to playback queue" Click="Enqueue_Click" Padding="14,8" Margin="0,0,8,8"/><Button Content="Export new playlist copy…" Click="Export_Click" Padding="14,8" Margin="0,0,8,8"/><Button x:Name="RemoveButton" Content="Remove saved item…" Click="Remove_Click" Padding="14,8" Margin="0,0,0,8"/></WrapPanel>
-   <TextBlock x:Name="Status" Text="Loading…" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+   <fx:LocalizedStatusText x:Name="Status" Text="Loading…" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
   </StackPanel>
  </Grid>
 </ui:FluentWindow>

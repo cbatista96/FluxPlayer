@@ -227,7 +227,7 @@ public partial class MainViewModel
         { _pendingResumeMs = -1; _pendingPositionExplicit = false; SeekToMs(positionMs); }
     }
 
-    private string[] ExpandPlaylistInputs(string[] paths)
+    private string[] ExpandPlaylistInputs(string[] paths, bool keepMissing, HashSet<string> missing)
     {
         var expanded = new List<string>();
         foreach (string path in paths)
@@ -238,10 +238,16 @@ public partial class MainViewModel
                 {
                     if (Path.GetExtension(path).Equals(".cue", StringComparison.OrdinalIgnoreCase))
                         expanded.AddRange(CueSheet.Read(path).Select(t => t.Source).Distinct(StringComparer.OrdinalIgnoreCase));
-                    else expanded.AddRange(PlaylistService.Read(path));
+                    else foreach (string entry in PlaylistService.Read(path, requireExisting: false))
+                    {
+                        // The list keeps every entry it names, so a file that has moved is shown instead of vanishing.
+                        if (!MediaFormats.IsNetwork(entry) && !File.Exists(entry)) missing.Add(entry);
+                        expanded.Add(entry);
+                    }
                 }
                 else if (MediaFormats.IsNetwork(path)) expanded.Add(path);
                 else if (File.Exists(path)) expanded.Add(Path.GetFullPath(path));
+                else if (keepMissing) { missing.Add(path); expanded.Add(path); }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Xml.XmlException)
             { ErrorOccurred?.Invoke(this, $"Unable to open {Path.GetFileName(path)}: {e.Message}"); }
@@ -253,11 +259,11 @@ public partial class MainViewModel
     {
         if (!_settings.RememberPlaylist || Playlist.Count > 0) return;
 
-        var paths = _settings.SavedPlaylist.Where(p => File.Exists(p) || MediaFormats.IsNetwork(p)).ToArray();
+        var paths = _settings.SavedPlaylist.Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
         if (paths.Length > 0)
         {
             string? selected = _settings.SavedPlaylist.ElementAtOrDefault(_settings.SavedPlaylistIndex);
-            AddFilesToPlaylist(paths);
+            InsertFilesIntoPlaylist(paths, 0, playFirst: false, keepMissing: true);
             int index = Array.FindIndex(paths, path => string.Equals(path, selected, StringComparison.OrdinalIgnoreCase));
             CurrentIndex = Math.Max(0, index);
         }

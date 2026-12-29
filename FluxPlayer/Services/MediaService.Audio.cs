@@ -19,6 +19,10 @@ public partial class MediaService
         // When embedded subtitles are ignored, sidecar files are found and attached by SeedExternalSources instead of by VLC.
         if (!s.AutoLoadSubtitles || s.IgnoreEmbeddedSubtitles) media.AddOption(":no-sub-autodetect-file");
         if (s.DeinterlaceEnabled) media.AddOption($":deinterlace=1");
+        int scaler = PlaybackPreferences.ScalerMode(s.VideoScaler);
+        if (scaler > 0) media.AddOption($":swscale-mode={scaler}");
+        string? encoding = PlaybackPreferences.SubtitleDecoderEncoding(s.SubtitleEncoding);
+        if (encoding != null) media.AddOption($":subsdec-encoding={encoding}");
     }
 
     public static string SubtitleLanguages(AppSettings settings)

@@ -30,7 +30,7 @@ public sealed class NativeGpuVideoWindow : Wpf.Ui.Controls.FluentWindow
     private readonly DispatcherTimer _timer;
     public NativeGpuVideoWindow(Window owner, MainViewModel vm)
     {
-        Owner = owner; Title = "Native GPU video and HDR display state · FluxPlayer"; Width = 1100; Height = 760; MinWidth = 760; MinHeight = 520;
+        Owner = owner; Title = "Native GPU video and HDR display state · FluxPlayer"; Width = 1100; Height = 760; MinWidth = 760; MinHeight = 480;
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/FluxPlayer;component/Themes/WorkbenchStyles.xaml") });
         Engine = new MediaService(hardwareDecoding: true, videoOutputModule: "direct3d11", enableDiagnosticLogging: false, subtitleStyle: vm.CurrentSubtitleStyle);
         bool ownAction = false;
@@ -40,7 +40,7 @@ public sealed class NativeGpuVideoWindow : Wpf.Ui.Controls.FluentWindow
         Engine.PlaybackSettings = new AppSettings { Volume = vm.Volume, AutoLoadSubtitles = vm.CurrentSettings.AutoLoadSubtitles, PreferredSubtitleLanguage = vm.CurrentSettings.PreferredSubtitleLanguage };
         var root = new Grid { Margin = new Thickness(16) }; root.RowDefinitions.Add(new() { Height = GridLength.Auto }); root.RowDefinitions.Add(new() { Height = new GridLength(1, GridUnitType.Star) }); root.RowDefinitions.Add(new() { Height = GridLength.Auto });
         var source = new TextBox { Text = vm.CurrentItem?.FilePath ?? "", Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(8), MaxLength = 32767 };
-        root.Children.Add(source); var surface = new NativeVideoSurface(Engine); Grid.SetRow(surface, 1); root.Children.Add(surface);
+        System.Windows.Automation.AutomationProperties.SetName(source, "Source"); root.Children.Add(source); var surface = new NativeVideoSurface(Engine); Grid.SetRow(surface, 1); root.Children.Add(surface);
         var footer = new StackPanel(); Grid.SetRow(footer, 2); root.Children.Add(footer); var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) }; footer.Children.Add(actions);
         var state = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0), Text = "Separate native Direct3D11 session. Video bypasses the 8-bit WPF memory presenter; native subtitles remain in the GPU output. HDR transfer depends on source metadata, VLC/driver and display state. This is not a calibrated HDR or ICC acceptance result. Main playback stops when this session starts. Closing stops this session." }; footer.Children.Add(state);
         void Button(string text, Action action) { var button = new Button { Content = text, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(10, 6, 10, 6) }; button.Click += (_, _) => { try { action(); } catch (Exception ex) when (ex is not OutOfMemoryException) { state.Text = ex.Message; } }; actions.Children.Add(button); }
@@ -57,7 +57,7 @@ public sealed class NativeGpuVideoWindow : Wpf.Ui.Controls.FluentWindow
             var save = new Microsoft.Win32.SaveFileDialog { Filter = "JSON report|*.json", FileName = "FluxPlayer-display-color.json" };
             if (save.ShowDialog(this) == true) System.IO.File.WriteAllText(save.FileName, JsonSerializer.Serialize(displays, new JsonSerializerOptions { WriteIndented = true }));
         });
-        var seek = new Slider { Minimum = 0, Maximum = 100, Margin = new Thickness(0, 8, 0, 0) }; footer.Children.Insert(0, seek); bool scrubbing = false;
+        var seek = new Slider { Minimum = 0, Maximum = 100, Margin = new Thickness(0, 8, 0, 0) }; System.Windows.Automation.AutomationProperties.SetName(seek, "Playback position"); footer.Children.Insert(0, seek); bool scrubbing = false;
         seek.PreviewMouseLeftButtonDown += (_, _) => scrubbing = true; seek.PreviewMouseLeftButtonUp += (_, _) => { scrubbing = false; Engine.SeekToPercent((float)(seek.Value / 100)); };
         seek.PreviewKeyUp += (_, args) => { if (args.Key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Right or System.Windows.Input.Key.Home or System.Windows.Input.Key.End or System.Windows.Input.Key.PageUp or System.Windows.Input.Key.PageDown) Engine.SeekToPercent((float)(seek.Value / 100)); };
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) }; _timer.Tick += (_, _) =>

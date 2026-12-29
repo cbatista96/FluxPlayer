@@ -12,7 +12,11 @@ public sealed record SubtitleCleanup(bool RemoveHearingImpaired, int MaxSeconds)
     public const int MaximumSeconds = 60;
     public bool Active => RemoveHearingImpaired || MaxSeconds > 0;
     public static int NormalizeMaxSeconds(int seconds) => Math.Clamp(seconds, 0, MaximumSeconds);
-    public static SubtitleCleanup From(AppSettings settings) => new(settings.RemoveHearingImpairedText, NormalizeMaxSeconds(settings.MaxSubtitleSeconds));
+    public static SubtitleCleanup From(AppSettings settings) => new(settings.RemoveHearingImpairedText, NormalizeMaxSeconds(settings.MaxSubtitleSeconds)) { Encoding = settings.SubtitleEncoding };
+
+    public string Encoding { get; init; } = "UTF-8";
+
+    public bool NeedsUtf8Copy => Active || (!string.IsNullOrWhiteSpace(Encoding) && Encoding is not ("UTF-8" or "Auto"));
 
     private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(200);
     private static readonly Regex Brackets = new(@"\[[^\]\n]*\]|\([^)\n]*\)|\{[^}\n]*\}", RegexOptions.Compiled, Timeout);
@@ -45,26 +49,32 @@ public sealed record SubtitleCleanup(bool RemoveHearingImpaired, int MaxSeconds)
         return result.ToArray();
     }
 
-    /// <summary>Returns a cleaned SRT copy in <paramref name="cacheDirectory"/> (reused while the source is unchanged), or <paramref name="path"/> itself when nothing applies or cleaning fails.</summary>
+    /// <summary>Returns a cleaned or re-encoded SRT copy in <paramref name="cacheDirectory"/> (reused while the source is unchanged), or <paramref name="path"/> itself when nothing applies or conversion fails.</summary>
     public string Prepare(string path, string cacheDirectory)
     {
-        if (!Active) return path;
+        if (!NeedsUtf8Copy) return path;
         try
         {
             var info = new FileInfo(path);
-            string key = $"{Path.GetFullPath(path).ToLowerInvariant()}|{info.Length}|{info.LastWriteTimeUtc.Ticks}|{RemoveHearingImpaired}|{MaxSeconds}";
-            string name = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..24] + ".srt";
+            string key = $"{Path.GetFullPath(path).ToLowerInvariant()}|{info.Length}|{info.LastWriteTimeUtc.Ticks}|{RemoveHearingImpaired}|{MaxSeconds}|{Encoding}";
+            string name = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key)))[..24] + ".srt";
             string folder = Path.Combine(cacheDirectory, "subtitles");
             Directory.CreateDirectory(folder);
             string target = Path.Combine(folder, name);
             if (File.Exists(target)) return target;
-            SubtitleTranslator.WriteSrt(target, Apply(SubtitleDocument.Read(path, true)));
+            SubtitleTranslator.WriteSrt(target, Apply(ReadEncoded(path)));
             return target;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or RegexMatchTimeoutException or NotSupportedException)
         {
             return path;
         }
+    }
+
+    private SubtitleCue[] ReadEncoded(string path)
+    {
+        if (new FileInfo(path).Length > SubtitleEditingService.MaximumFileBytes) throw new InvalidDataException("The subtitle file exceeds 16 MB.");
+        return SubtitleDocument.Read(path, Encoding, true);
     }
 }
 

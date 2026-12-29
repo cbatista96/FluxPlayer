@@ -114,7 +114,7 @@ public sealed class CinemaLibraryWindow : FeatureWorkbench
         _rows = CinemaCatalogService.Query(_data, _search.Text, _kind.SelectedItem?.ToString() ?? "All video", (_series.SelectedItem as CinemaSeries)?.Id ?? "", (_season.SelectedItem as CinemaSeason)?.Number, _state.SelectedItem?.ToString() ?? "Any status", _sort.SelectedItem?.ToString() ?? "Title");
         string? selected = _selected?.Id; _table.ItemsSource = _rows; _table.SelectedItem = _rows.FirstOrDefault(i => i.Id == selected);
         _page = 0; _ = RenderWall();
-        if (_table.SelectedItem == null) { _selected = null; _detailJob?.Cancel(); _poster.Source = _fanart.Source = _banner.Source = _seasonCover.Source = null; _details.Text = "Select an entry to view its synopsis, artwork and credits."; }
+        if (_table.SelectedItem == null) { _selected = null; _detailJob?.Cancel(); _poster.Source = _fanart.Source = _banner.Source = _seasonCover.Source = null; _details.Text = Localizer.T("Select an entry to view its synopsis, artwork and credits."); }
         Status.Text = $"{_rows.Length:N0} of {_data.Items.Length:N0} entries. Position capture and watched flags are explicit actions.";
     }
     private async Task Detail(CinemaItem item)

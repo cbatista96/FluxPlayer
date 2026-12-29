@@ -1,4 +1,4 @@
-<ui:FluentWindow x:Class="FluxPlayer.Windows.LibraryWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" Title="Library · FluxPlayer" Width="1080" Height="680" MinWidth="820" MinHeight="500" WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" Background="Transparent">
+<ui:FluentWindow x:Class="FluxPlayer.Windows.LibraryWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:fx="clr-namespace:FluxPlayer.Windows" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" Title="Library · FluxPlayer" Width="1080" Height="680" MinWidth="820" MinHeight="500" WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" Background="Transparent">
     <Grid Margin="24,20,24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
@@ -20,10 +20,10 @@
                 <ColumnDefinition Width="*" /><ColumnDefinition Width="170" /><ColumnDefinition Width="200" /><ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <ui:TextBox PlaceholderText="Search title, artist, album or rules…" Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True" x:Name="SearchBox" MinWidth="160" Height="34" Padding="10,5" TextChanged="Search_Changed" ToolTip="Search text or rules: artist:&quot;First Last&quot; label:&quot;Road trip&quot; format:flac duration:&gt;3:00 plays:&gt;2 added:&gt;=2026-01-01. Use - to exclude." AutomationProperties.Name="Search the library" />
-            <ComboBox x:Name="KindFilter" Grid.Column="1" Margin="10,0,0,0" SelectedIndex="0" SelectionChanged="Filter_Changed">
+            <ComboBox x:Name="KindFilter" AutomationProperties.Name="Media type" Grid.Column="1" Margin="10,0,0,0" SelectedIndex="0" SelectionChanged="Filter_Changed">
                 <ComboBoxItem Tag="i" Content="All media" /><ComboBoxItem Tag="i" Content="Audio" /><ComboBoxItem Tag="i" Content="Video" />
             </ComboBox>
-            <ComboBox x:Name="CollectionFilter" Grid.Column="2" Margin="10,0,0,0" SelectedIndex="0" SelectionChanged="Filter_Changed">
+            <ComboBox x:Name="CollectionFilter" AutomationProperties.Name="Collection" Grid.Column="2" Margin="10,0,0,0" SelectedIndex="0" SelectionChanged="Filter_Changed">
                 <ComboBoxItem Tag="i" Content="Entire library" /><ComboBoxItem Tag="i" Content="Favorites" /><ComboBoxItem Tag="i" Content="Recently played" />
                 <ComboBoxItem Tag="i" Content="Most played" /><ComboBoxItem Tag="i" Content="Not played" /><ComboBoxItem Tag="i" Content="Tags not analyzed" />
             </ComboBox>
@@ -84,7 +84,7 @@
                         <DataGridTextColumn Header="Album" SortMemberPath="Album" Binding="{Binding Album}" Width="*" MinWidth="110" />
                         <DataGridTextColumn Header="Format" SortMemberPath="Format" Binding="{Binding Format}" Width="75" />
                         <DataGridTextColumn Header="Duration" SortMemberPath="DurationMs" Binding="{Binding Duration}" Width="80" />
-                        <DataGridTextColumn Header="Plays" SortMemberPath="PlayCount" Binding="{Binding PlayCount}" Width="Auto" MinWidth="64" />
+                        <DataGridTextColumn Header="Plays" SortMemberPath="PlayCount" Binding="{Binding PlayCount}" Width="Auto" MinWidth="104" />
                         <DataGridTextColumn Header="Labels" SortMemberPath="LabelText" Binding="{Binding LabelText}" Width="140">
                             <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/><Setter Property="ToolTip" Value="{Binding LabelText}"/></Style></DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
@@ -99,7 +99,7 @@
                         <DataGridTextColumn Header="Remaining" Binding="{Binding Remaining}" SortMemberPath="RemainingMs" Width="105" Visibility="Collapsed"/>
                     </DataGrid.Columns>
                 </DataGrid>
-                <TextBlock x:Name="EmptyText" Text="Add a folder to get started. Files you play will also appear here." HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="470" TextAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" IsHitTestVisible="False" />
+                <fx:LocalizedStatusText x:Name="EmptyText" Text="Add a folder to get started. Files you play will also appear here." HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="470" TextAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" IsHitTestVisible="False" />
             </Grid>
         </Border>
         <StackPanel Grid.Row="3" Margin="0,14,0,0">
@@ -115,7 +115,7 @@
                 <Button Content="Library tools" Click="LibraryTools_Click" Margin="8,0,0,8" Padding="14,7" />
                 <Button x:Name="CancelButton" Content="Cancel task" Click="Cancel_Click" Visibility="Collapsed" Margin="8,0,0,8" Padding="14,7" />
             </WrapPanel>
-            <TextBlock x:Name="StatusText" Text="Loading library…" FontSize="11" Margin="0,10,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <fx:LocalizedStatusText x:Name="StatusText" Text="Loading library…" FontSize="11" Margin="0,10,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </StackPanel>
     </Grid>
 </ui:FluentWindow>

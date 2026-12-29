@@ -10,6 +10,38 @@ using System.Windows.Media.Imaging;
 internal static class GpuSubtitleChecks
 {
     private static void Check(bool value, string message) { if (!value) throw new InvalidOperationException(message); }
+    /// <summary>A cue that is being drawn again stays on screen, and one that ended does not come back.</summary>
+    public static Task ConcurrentWrites()
+    {
+        using var bridge = new NativeSubtitleBridge();
+        using var map = System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting(bridge.Name); using var view = map.CreateViewAccessor();
+        const int cue = 4096; int sequence = 0;
+        void Step() => view.Write(cue, ++sequence);
+        void Cue(int alive, long remaining, byte shade)
+        {
+            view.Write(cue + 4, alive); view.Write(cue + 8, 1L); view.Write(cue + 16, Environment.TickCount64 + remaining);
+            foreach (var (offset, value) in new[] { (24, 640), (28, 360), (32, 1), (36, 4), (40, (int)shade), (44, 0), (48, 0), (52, 1), (56, 1), (60, 0), (64, 255), (68, 0), (72, 4) }) view.Write(cue + offset, value);
+            view.Write(cue + 1024, shade);
+        }
+        Step(); Cue(1, 60_000, 10);
+        Check(bridge.Read(false).Length == 0, "A cue that was never complete is not shown.");
+        Step();
+        Check(bridge.Read(false).Single().Hash == 10, "A complete cue is shown.");
+        Step(); view.Write(cue + 4, 0); view.Write(cue + 32, 0);
+        Check(bridge.Read(false).Single().Hash == 10 && bridge.Read(true).Single().Hash == 10, "The cue stays while it is drawn again.");
+        Cue(1, 60_000, 20); Step();
+        Check(bridge.Read(false).Single().Hash == 20, "The new drawing replaces the old one.");
+        Step(); view.Write(cue + 4, 0); Step();
+        Check(bridge.Read(true).Length == 0, "A cue that ended is removed.");
+        Step();
+        Check(bridge.Read(true).Length == 0, "A cue that ended does not come back with the next write.");
+        Cue(1, -1, 30); Step();
+        Check(bridge.Read(false).Length == 0 && bridge.Read(true).Length == 1, "An expired cue is only shown while paused.");
+        Step();
+        Check(bridge.Read(false).Length == 0, "A write does not extend an expired cue.");
+        return Task.CompletedTask;
+    }
+
     public static async Task Native(string root, bool ass = false)
     {
         string folder = Path.Combine(root, "gpu-subtitle-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);

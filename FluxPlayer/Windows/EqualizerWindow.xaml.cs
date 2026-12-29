@@ -32,9 +32,9 @@ public partial class EqualizerWindow : FluentWindow
         InitializeComponent();
         _vm = vm;
         DataContext = vm;
-        LayoutCombo.ItemsSource = new[] { new LayoutChoice(10, "10 bands · legacy", true),
-            new LayoutChoice(15, "15 bands · ISO", vm.SupportsExtendedEqualizer),
-            new LayoutChoice(20, "20 bands · logarithmic", vm.SupportsExtendedEqualizer), new LayoutChoice(31, "31 bands · ISO", vm.SupportsExtendedEqualizer) };
+        LayoutCombo.ItemsSource = new[] { new LayoutChoice(10, Label(10, "legacy"), true),
+            new LayoutChoice(15, Label(15, "ISO"), vm.SupportsExtendedEqualizer),
+            new LayoutChoice(20, Label(20, "logarithmic"), vm.SupportsExtendedEqualizer), new LayoutChoice(31, Label(31, "ISO"), vm.SupportsExtendedEqualizer) };
         LayoutCombo.ItemContainerStyle = new Style(typeof(ComboBoxItem), TryFindResource(typeof(ComboBoxItem)) as Style)
         { Setters = { new Setter(IsEnabledProperty, new Binding(nameof(LayoutChoice.Available))) } };
 
@@ -63,6 +63,8 @@ public partial class EqualizerWindow : FluentWindow
 
     public void SyncTheme(AppTheme theme) => ThemeService.Apply(theme, this);
 
+    private static string Label(int bands, string kind) => $"{bands} {Localizer.T("bands")} · {Localizer.T(kind)}";
+
     private sealed record LayoutChoice(int Count, string Label, bool Available)
     { public override string ToString() => Label; }
 
@@ -82,6 +84,7 @@ public partial class EqualizerWindow : FluentWindow
         int count = _vm.EqualizerBandCount;
         BandSliders.Children.Clear(); BandValues.Children.Clear(); BandLabels.Children.Clear();
         _bands = new Slider[count]; _values = new TextBlock[count];
+        BandCountText.Text = $" · {count} {Localizer.T("bands + preamplifier")}";
         BandSliders.Columns = BandValues.Columns = BandLabels.Columns = count;
         EqualizerPlot.MinWidth = count * 31 + 94;
         ResizeForLayout();
@@ -103,7 +106,7 @@ public partial class EqualizerWindow : FluentWindow
             _values[i] = value;
             BandValues.Children.Add(value);
 
-            var slider = new Slider { Style = style, ToolTip = $"{frequencies[i]:0.###} Hz (double-click: 0 dB)" };
+            var slider = new Slider { Style = style, ToolTip = $"{frequencies[i]:0.###} Hz ({Localizer.T("double-click: 0 dB")})" };
             System.Windows.Automation.AutomationProperties.SetName(slider, $"Equalizer {frequencies[i]:0.###} Hz");
             slider.ValueChanged += (_, e) =>
             {
@@ -187,7 +190,7 @@ public partial class EqualizerWindow : FluentWindow
         bool on = _vm.IsEqualizerEnabled;
         CurveLine.Opacity = on ? 0.95 : 0.35;
         CurveFill.Opacity = on ? 0.22 : 0.08;
-        StatusText.Text = (on ? $"Effective input gain: {_vm.EffectiveEqualizerPreamp:+0.0;-0.0;0.0} dB · " : "Off · ") + _vm.EqualizerBackendStatus;
+        StatusText.Text = (on ? $"{Localizer.T("Effective input gain")}: {_vm.EffectiveEqualizerPreamp:+0.0;-0.0;0.0} dB · " : Localizer.T("Off") + " · ") + Localizer.T(_vm.EqualizerBackendStatus);
     }
 
     private double DbToY(double db, double h)

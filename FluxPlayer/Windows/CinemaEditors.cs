@@ -70,7 +70,7 @@ public sealed class CinemaSeriesEditor : CinemaEditor
 }
 public sealed class CinemaSeasonEditor : CinemaEditor
 {
-    public CinemaSeasonEditor(Window owner, MainViewModel vm, CinemaSeries show, CinemaSeason? existing) : base(owner, vm, "Season details", "Season cover and name for " + show.Name + ". Season 0 can hold specials.")
+    public CinemaSeasonEditor(Window owner, MainViewModel vm, CinemaSeries show, CinemaSeason? existing) : base(owner, vm, "Season details", Localizer.T("Season cover and name for") + " " + show.Name + ". " + Localizer.T("Season 0 can hold specials."))
     {
         var number = Text("Season number", (existing?.Number ?? 1).ToString(CultureInfo.InvariantCulture), 3); number.IsReadOnly = existing != null;
         var name = Text("Season name", existing?.Name ?? "", 240); var cover = FileField("Season cover image", existing?.Cover ?? "", true);

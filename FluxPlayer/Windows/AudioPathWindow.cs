@@ -15,7 +15,7 @@ public sealed class AudioPathWindow : FluentWindow
         WindowBackdropType = Wpf.Ui.Controls.WindowBackdropType.Mica; Background = System.Windows.Media.Brushes.Transparent;
         var body = new Grid { Margin = new(24, 18, 24, 20) }; body.RowDefinitions.Add(new() { Height = GridLength.Auto }); body.RowDefinitions.Add(new() { Height = GridLength.Auto }); body.RowDefinitions.Add(new()); body.RowDefinitions.Add(new() { Height = GridLength.Auto });
         body.Children.Add(new TextBlock { Text = "Audio signal path", FontSize = 25, FontWeight = FontWeights.SemiBold, Margin = new(0, 0, 0, 16) });
-        var meters = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 16, Margin = new(0, 0, 0, 16) }; Grid.SetRow(meters, 1); body.Children.Add(meters);
+        var meters = new LocalizedStatusText { TextWrapping = TextWrapping.Wrap, FontSize = 16, Margin = new(0, 0, 0, 16) }; Grid.SetRow(meters, 1); body.Children.Add(meters);
         var details = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Padding = new(14), VerticalScrollBarVisibility = ScrollBarVisibility.Auto }; Grid.SetRow(details, 2); body.Children.Add(details);
         var note = new TextBlock { Text = "Meters describe the most recent native DSP block before device volume/mixing. They remain at the last block while paused. Metering is requested only while this window is open.", TextWrapping = TextWrapping.Wrap, Margin = new(0, 14, 0, 0) }; Grid.SetRow(note, 3); body.Children.Add(note);
         Content = ToolWindowChrome.Wrap(this, body); SourceInitialized += (_, _) => ThemeService.Apply(vm.CurrentTheme, this);

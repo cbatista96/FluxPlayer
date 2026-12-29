@@ -14,7 +14,7 @@ namespace FluxPlayer.Windows;
 public sealed class PhotoViewerWindow : FluentWindow
 {
     private readonly Image _image = new() { Stretch = Stretch.Fill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 8, 0, 0) };
+    private readonly TextBlock _status = new LocalizedStatusText() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 8, 0, 0) };
     private readonly ScrollViewer _view;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly DispatcherTimer _gifTimer = new();
@@ -93,7 +93,7 @@ public sealed class PhotoViewerWindow : FluentWindow
         _image.Width = Math.Max(1, bitmap.PixelWidth * factor * _zoom); _image.Height = Math.Max(1, bitmap.PixelHeight * factor * _zoom); _image.LayoutTransform = new TransformGroup { Children = { new ScaleTransform(_mirror ? -1 : 1, 1), new RotateTransform(_rotation) } };
         _status.Text = $"{_index + 1}/{_paths.Length} · {Path.GetFileName(_paths[_index])} · {_zoom:0.##}× · {_rotation}° · Arrows: navigate · Space: slideshow · R: rotate · F/Esc: fullscreen · Ctrl+wheel: zoom";
     }
-    private void Toggle() { if (_timer.IsEnabled) Pause(); else if (_image.Source != null) { _timer.Start(); _play.Content = "Pause slideshow"; } }
-    private void Pause() { _timer.Stop(); _play.Content = "Play slideshow"; }
+    private void Toggle() { if (_timer.IsEnabled) Pause(); else if (_image.Source != null) { _timer.Start(); _play.Content = Localizer.T("Pause slideshow"); } }
+    private void Pause() { _timer.Stop(); _play.Content = Localizer.T("Play slideshow"); }
     private void Fullscreen() => _fullscreen.Toggle();
 }

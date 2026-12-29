@@ -11,7 +11,7 @@ namespace FluxPlayer.Windows;
 
 public class ProcessingEditor : FeatureWorkbench
 {
-    public ProcessingEditor(Window owner, MainViewModel vm, string title, string description) : base(owner, vm, title, description + " Source implementation awaiting compilation and testing.") { UseFormLayout(800); }
+    public ProcessingEditor(Window owner, MainViewModel vm, string title, string description) : base(owner, vm, title, description) { UseFormLayout(800); }
     protected T Group<T>(string name, Func<T> create, bool open = false)
     {
         int before = Form.Children.Count; T result = create(); var controls = Form.Children.Cast<UIElement>().Skip(before).ToArray(); var content = new StackPanel { Margin = new(12, 14, 12, 4) };

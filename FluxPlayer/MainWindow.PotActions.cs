@@ -149,7 +149,7 @@ public partial class MainWindow
     private async Task CopyCurrentFrameAsync()
     {
         if (!_vm.HasMedia || _vm.IsAudioMode) { ShowActionOsd("", Localizer.T("Nothing is playing.")); return; }
-        string temp = Path.Combine(Path.GetTempPath(), "FluxPlayer-frame-" + Guid.NewGuid().ToString("N") + ".png");
+        string temp = UserFolders.TempFile("FluxPlayer-frame-", ".png");
         try
         {
             await _vm.Engine.CaptureSnapshotAsync(temp);

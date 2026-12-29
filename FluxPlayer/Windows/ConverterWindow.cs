@@ -29,6 +29,7 @@ public sealed class ConverterWindow : FluentWindow
         var add = new Button { Content = "Choose files…", Padding = new Thickness(12, 8, 12, 8) };
         var folder = new Button { Content = "Output folder…", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(8, 0, 0, 0) };
         var profile = new ComboBox { ItemsSource = ConversionService.Profiles, SelectedIndex = 0, Width = 225, Margin = new Thickness(8, 0, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(profile, "Output profile");
         var optionsPanel = new Grid { Margin = new Thickness(0, 0, 0, 14), ToolTip = "Explicit values override the selected profile defaults. Raising sample rate or bit depth cannot recover information missing from the source. Opus uses a 48 kHz playback clock." }; Grid.SetRow(optionsPanel, 2);
         ComboBox AddOption(string label, int column)
         {
@@ -40,7 +41,7 @@ public sealed class ConverterWindow : FluentWindow
         var sampleRate = AddOption("Sample rate", 0); var channels = AddOption("Output channels", 1); var bitrate = AddOption("Bitrate", 2); var depth = AddOption("PCM depth", 3);
         int Value(ComboBox box) => (box.SelectedItem as ComboBoxItem)?.Tag is int value ? value : 0;
         void Fill(ComboBox box, int[] values, Func<int, string> label)
-        { int previous = Value(box); box.ItemsSource = values.Select(value => new ComboBoxItem { Content = label(value), Tag = value }).ToArray(); box.SelectedIndex = Array.IndexOf(values, previous) is int index && index >= 0 ? index : 0; box.IsEnabled = values.Length > 1; }
+        { int previous = Value(box); box.ItemsSource = values.Select(value => new ComboBoxItem { Content = Localizer.T(label(value)), Tag = value }).ToArray(); box.SelectedIndex = Array.IndexOf(values, previous) is int index && index >= 0 ? index : 0; box.IsEnabled = values.Length > 1; }
         Fill(channels, new[] { 0, 1, 2 }, value => value switch { 1 => "Mono", 2 => "Stereo", _ => "Keep source" });
         void RefreshOptions()
         {

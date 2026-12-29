@@ -78,7 +78,7 @@ public static partial class VideoFinishing
             if (options.Lut != "")
             {
                 var version = SourceVersion.Capture(options.Lut); versions.Add(version);
-                work = Path.Combine(Path.GetTempPath(), "FluxFinishing-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(work);
+                work = UserFolders.TempDirectory("FluxFinishing-");
                 // A fixed owned filename avoids interpolating user paths into FFmpeg filter syntax.
                 await CopyCube(version.Path, Path.Combine(work, "grade.cube"), token).ConfigureAwait(false); version.Verify();
             }

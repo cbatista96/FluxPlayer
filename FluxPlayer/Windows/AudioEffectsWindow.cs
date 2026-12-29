@@ -21,7 +21,7 @@ public sealed class AudioEffectsWindow : FluentWindow
     private readonly CheckBox _master = new() { Content = "Enable audio processing", Margin = new(0, 0, 0, 14) };
     private readonly ComboBox _group = new() { ItemsSource = new[] { "Parametric EQ", "Tone and stereo", "Dynamics", "Time effects", "Channel controls", "Channel matrix" }, Margin = new(0, 0, 0, 14) };
     private readonly Border _page = new();
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 12, 0, 0) };
+    private readonly TextBlock _status = new LocalizedStatusText() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 12, 0, 0) };
     private string? _lastError;
     private readonly List<StackPanel> _groups = new();
     private readonly List<DataGrid> _tables = new();

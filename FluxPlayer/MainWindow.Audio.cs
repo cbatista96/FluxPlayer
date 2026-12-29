@@ -61,6 +61,14 @@ public partial class MainWindow
         EmptyMediaState.Visibility = !_vm.HasMedia && !_vm.IsAudioMode ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    // With the full card, a window near its minimum height has no room left for a single queue row.
+    private void FitAudioCard()
+    {
+        if (!_audioLayoutApplied) return;
+        AudioSurface.Compact = ActualHeight > 0 && ActualHeight < 600;
+        VideoGrid.Height = AudioSurface.Compact ? Controls.AudioNowPlaying.CompactHeight : Controls.AudioNowPlaying.FullHeight;
+    }
+
     private void ApplyPlayerMode()
     {
         if (_videoHealthTimer == null) return;
@@ -75,7 +83,6 @@ public partial class MainWindow
                 MediaWorkspace.RowDefinitions[1].Height = new GridLength(1, GridUnitType.Star);
                 MediaWorkspace.ColumnDefinitions[1].Width = new GridLength(0);
                 Grid.SetRow(PlaylistPanel, 1); Grid.SetColumn(PlaylistPanel, 0);
-                VideoGrid.Height = 202;
                 PlaylistPanel.Width = double.NaN;
                 if (WindowState == WindowState.Normal)
                 {
@@ -99,8 +106,11 @@ public partial class MainWindow
             }
             _audioLayoutApplied = audio;
         }
+        FitAudioCard();
         AudioSurface.Visibility = audio ? Visibility.Visible : Visibility.Collapsed;
         VideoBackdrop.Visibility = audio ? Visibility.Collapsed : Visibility.Visible;
+        // The scrim only improves legibility over video; over the audio header it draws a dark band.
+        OsdScrim.Visibility = audio ? Visibility.Collapsed : Visibility.Visible;
         VideoMouseOverlay.Visibility = audio ? Visibility.Collapsed : Visibility.Visible;
         FullscreenBtn.Visibility = audio ? Visibility.Collapsed : Visibility.Visible;
         SnapshotButton.Visibility = audio ? Visibility.Collapsed : Visibility.Visible;

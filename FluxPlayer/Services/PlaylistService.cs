@@ -11,7 +11,7 @@ namespace FluxPlayer.Services;
 public static partial class PlaylistService
 {
     public const int MaxEntries = 100_000;
-    public static string[] Read(string path)
+    public static string[] Read(string path, bool requireExisting = true)
     {
         if (new FileInfo(path).Length > 32 * 1024 * 1024)
             throw new InvalidDataException("The playlist exceeds the 32 MB limit.");
@@ -32,7 +32,7 @@ public static partial class PlaylistService
                 sources = File.ReadLines(path).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#'));
                 break;
         }
-        return sources.Take(MaxEntries).Select(s => Resolve(s, directory)).OfType<string>().ToArray();
+        return sources.Take(MaxEntries).Select(s => Resolve(s, directory, requireExisting)).OfType<string>().ToArray();
     }
 
     private static string? Resolve(string source, string directory, bool requireExisting = true)

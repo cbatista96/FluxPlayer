@@ -44,7 +44,7 @@ public partial class MainWindow
         {
             var item = new MenuItem
             {
-                Header = new TextBlock { Text = track.Name, MaxWidth = 360, TextTrimming = TextTrimming.CharacterEllipsis },
+                Header = new TextBlock { Text = track.Label, MaxWidth = 360, TextTrimming = TextTrimming.CharacterEllipsis },
                 IsCheckable = true,
                 IsChecked = track.Id == (subtitles ? _vm.SelectedSubtitleTrack?.Id : _vm.SelectedAudioTrack?.Id)
             };

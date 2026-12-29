@@ -97,9 +97,9 @@ internal static class WindowSmokeChecks
                         Check(rendered.Task.IsCompleted, type.Name + " never rendered its content");
                         await Dispatcher.Yield(DispatcherPriority.Background);
                         opened.Add(type.Name);
-                        // A 1366x768 laptop keeps about 1366x728 of work area once the
+                        // A 1920x1080 screen at 200% keeps about 960x492 of work area once the
                         // taskbar is there; a window that cannot shrink into it is unusable.
-                        if (window.MinWidth > 1024 || window.MinHeight > 700)
+                        if (window.MinWidth > 960 || window.MinHeight > 480)
                             cramped.Add($"{type.Name} ({window.MinWidth:0}x{window.MinHeight:0})");
 
                     }
@@ -127,14 +127,14 @@ internal static class WindowSmokeChecks
             }
             Console.WriteLine($"Window smoke: opened {opened.Count} of {types.Length}" + (skipped.Count == 0 ? "" : "; not constructible: " + string.Join(", ", skipped)));
             Check(broken.Count == 0, "Windows failed to open: " + string.Join(" | ", broken));
-            Check(cramped.Count == 0, "Windows that cannot fit a small laptop screen: " + string.Join(", ", cramped));
+            Check(cramped.Count == 0, "Windows that cannot fit a 1080p screen at 200%: " + string.Join(", ", cramped));
             Check(listener.Failures.Count == 0, "Binding failures while opening windows: " + string.Join(" | ", listener.Failures.Take(10)));
             Check(opened.Count == types.Length, $"Only {opened.Count} of {types.Length} windows could be constructed: {string.Join(", ", skipped)}. Teach TrySample about the missing argument instead of losing the coverage.");
         });
     }
 
     /// <summary>The player merges these in App.xaml; the console host has to do it explicitly.</summary>
-    private static ResourceDictionary[] SharedResources()
+    internal static ResourceDictionary[] SharedResources()
     {
         var application = Application.Current;
         var dictionaries = new ResourceDictionary[]

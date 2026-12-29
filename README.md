@@ -24,14 +24,14 @@ Listen with artwork, synchronized lyrics and an equalizer. Watch with subtitles,
 
 </div>
 
-## New in 1.4.0
+## New in 1.5.0
 
-- First public Windows x64 download with a setup executable and portable ZIP.
-- Fluent interface with four themes, searchable settings and English and Spanish controls.
-- Playlist thumbnails, gestures, A–B repeat, bookmarks and external audio and subtitle tracks.
-- 360° view, pixel shaders, deinterlacing, and optional translation and transcription.
+- A failed playlist file shows the reason and playback continues with the next item.
+- High contrast, full keyboard access to main-window buttons, and tool windows that shrink to 480 px.
+- Settings that were saved without effect now apply, including video output, folders, large text, spoken messages and update checks.
+- Stopping or switching a video with subtitles no longer freezes the window.
 
-[Full changelog with screenshots](CHANGELOG.en.md) · [Release notes](https://github.com/cbatista96/FluxPlayer/releases/tag/v1.4.0)
+[Full changelog with screenshots](CHANGELOG.en.md) · [Release notes](https://github.com/cbatista96/FluxPlayer/releases/tag/v1.5.0)
 
 ## Why FluxPlayer
 
@@ -48,14 +48,14 @@ Listen with artwork, synchronized lyrics and an equalizer. Watch with subtitles,
 
 | File | Purpose |
 |---|---|
-| [FluxPlayerSetup-1.4.0-x64.exe](https://github.com/cbatista96/FluxPlayer/releases/download/v1.4.0/FluxPlayerSetup-1.4.0-x64.exe) | Install with a Start menu shortcut, optional file associations and an uninstaller. |
-| [FluxPlayer-1.4.0-portable-x64.zip](https://github.com/cbatista96/FluxPlayer/releases/download/v1.4.0/FluxPlayer-1.4.0-portable-x64.zip) | Extract the entire ZIP and run `FluxPlayer.exe`. Use `--portable` to keep data next to the executable. |
-| [SHA256SUMS.txt](https://github.com/cbatista96/FluxPlayer/releases/download/v1.4.0/SHA256SUMS.txt) | Verify both downloads. |
+| [FluxPlayerSetup-1.5.0-x64.exe](https://github.com/cbatista96/FluxPlayer/releases/download/v1.5.0/FluxPlayerSetup-1.5.0-x64.exe) | Install with a Start menu shortcut, optional file associations and an uninstaller. |
+| [FluxPlayer-1.5.0-portable-x64.zip](https://github.com/cbatista96/FluxPlayer/releases/download/v1.5.0/FluxPlayer-1.5.0-portable-x64.zip) | Extract the entire ZIP and run `FluxPlayer.exe`. Use `--portable` to keep data next to the executable. |
+| [SHA256SUMS.txt](https://github.com/cbatista96/FluxPlayer/releases/download/v1.5.0/SHA256SUMS.txt) | Verify both downloads. |
 
 The current installer is unsigned. Verify the file before opening it. [Code signing policy](docs/CODE_SIGNING.md)
 
 ```powershell
-Get-FileHash .\FluxPlayerSetup-1.4.0-x64.exe -Algorithm SHA256
+Get-FileHash .\FluxPlayerSetup-1.5.0-x64.exe -Algorithm SHA256
 ```
 
 To uninstall, open Windows Settings › Apps › FluxPlayer. The uninstaller offers to retain or remove settings.
@@ -75,7 +75,7 @@ To uninstall, open Windows Settings › Apps › FluxPlayer. The uninstaller off
 
 ## Updates and release notes
 
-Download updates from GitHub. Each release includes illustrated notes with English first and Spanish below. The Microsoft Store package is awaiting submission for certification. [Releases](https://github.com/cbatista96/FluxPlayer/releases) · [Microsoft Store preparation](docs/MICROSOFT_STORE.md)
+Download updates from GitHub. Each release includes illustrated notes with English first and Spanish below. The Microsoft Store package is awaiting submission for certification. [Releases](https://github.com/cbatista96/FluxPlayer/releases) · [How to publish](docs/GITHUB-RELEASE.md) · [Microsoft Store preparation](docs/MICROSOFT_STORE.md)
 
 ## Bug reports, local logs and privacy
 

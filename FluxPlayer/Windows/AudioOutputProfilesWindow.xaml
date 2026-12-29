@@ -1,6 +1,6 @@
 <ui:FluentWindow x:Class="FluxPlayer.Windows.AudioOutputProfilesWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:fx="clr-namespace:FluxPlayer.Windows" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="Output profiles · FluxPlayer" Width="790" Height="640" MinWidth="740" MinHeight="590"
     WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True">
@@ -23,9 +23,9 @@
         </StackPanel>
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <TextBlock x:Name="CurrentOutputText" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                <fx:LocalizedStatusText x:Name="CurrentOutputText" TextWrapping="Wrap" Margin="0,0,0,16"/>
                 <TextBlock Text="Saved settings" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,9"/>
-                <TextBlock x:Name="ProfileDetails" TextWrapping="Wrap" LineHeight="23"/>
+                <fx:LocalizedStatusText x:Name="ProfileDetails" TextWrapping="Wrap" LineHeight="23"/>
                 <TextBlock Text="Profiles are saved explicitly. Later adjustments do not overwrite them. System default follows Windows' current default output; physical-device detection is refreshed on demand. ReplayGain and other effects retain their global settings."
                     TextWrapping="Wrap" Margin="0,18,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
             </StackPanel>
@@ -36,7 +36,7 @@
                 <Button Content="Save current settings" Click="Save_Click" Padding="16,9" Margin="0,0,10,8"/>
                 <Button x:Name="RemoveButton" Content="Remove saved profile" Click="Remove_Click" Padding="14,9" Margin="0,0,0,8"/>
             </WrapPanel>
-            <TextBlock x:Name="StatusText" Text="Choose an output to inspect its profile. Up to 64 profiles." TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
+            <fx:LocalizedStatusText x:Name="StatusText" Text="Choose an output to inspect its profile. Up to 64 profiles." TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
     </Grid>
 </ui:FluentWindow>

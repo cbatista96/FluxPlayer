@@ -1,6 +1,6 @@
 <ui:FluentWindow x:Class="FluxPlayer.Windows.CueSheetEditorWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:fx="clr-namespace:FluxPlayer.Windows" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="CUE sheet editor · FluxPlayer" Width="1080" Height="660" MinWidth="820" MinHeight="500"
     WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True">
@@ -48,7 +48,7 @@
             </WrapPanel>
             <TextBlock Text="The basic table writes audio FILE/TRACK/TITLE/PERFORMER/INDEX 01. Loading extended directives opens the advanced editor, which preserves them and exports a separate copy."
                 TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
-            <TextBlock x:Name="StatusText" Text="Add local files or load a CUE sheet. Up to 99 tracks." TextWrapping="Wrap" Margin="0,8,0,0"/>
+            <fx:LocalizedStatusText x:Name="StatusText" Text="Add local files or load a CUE sheet. Up to 99 tracks." TextWrapping="Wrap" Margin="0,8,0,0"/>
         </StackPanel>
     </Grid>
 </ui:FluentWindow>

@@ -20,6 +20,16 @@ public partial class MediaItem : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ThumbHeight))] private double _thumbWidth;
     public double ThumbHeight => ThumbWidth * 9 / 16;
 
+    /// <summary>Why the last attempt to play this entry failed (a catalog key), or empty.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ErrorText), nameof(HasError), nameof(SpokenName))] private string _error = string.Empty;
+    public bool HasError => Error.Length > 0;
+    public string ErrorText => Services.Localizer.T(Error);
+    /// <summary>What a screen reader announces for the playlist row.</summary>
+    public string SpokenName => HasError ? $"{Title}. {ErrorText}" : Title;
+    public void RefreshLanguage() { OnPropertyChanged(nameof(ErrorText)); OnPropertyChanged(nameof(SpokenName)); }
+
+    partial void OnTitleChanged(string value) => OnPropertyChanged(nameof(SpokenName));
+
     public bool IsNetwork => MediaFormats.IsNetwork(FilePath);
 
     public bool IsAudio => MediaFormats.IsAudio(FilePath);

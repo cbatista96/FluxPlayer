@@ -36,7 +36,7 @@
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FxFocusVisualStyle}" />
                 <Setter Property="MinHeight" Value="24" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
                 <Setter Property="Template">

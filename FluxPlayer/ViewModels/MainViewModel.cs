@@ -120,7 +120,7 @@ public partial class MainViewModel : ObservableObject
         _mediaService = mediaService;
         _settingsService = settingsService;
         // Bound text is skipped by the localizer, so the mode label follows the interface language explicitly.
-        Localizer.Changed += (_, _) => OnPropertyChanged(nameof(ModeLabel));
+        Localizer.Changed += (_, _) => { OnPropertyChanged(nameof(ModeLabel)); foreach (var item in Playlist) item.RefreshLanguage(); };
         _settings = initialSettings ?? _settingsService.Load();
         _filePreferences = FilePlaybackPreference.Sanitize(_settings.FilePlaybackPreferences);
         _fileMemoryToken = _settings.FilePlaybackMemoryToken;
@@ -271,9 +271,12 @@ public partial class MainViewModel : ObservableObject
     public void AddFilesToPlaylist(string[] paths, bool playFirst = false)
         => InsertFilesIntoPlaylist(paths, Playlist.Count, playFirst);
 
-    public void InsertFilesIntoPlaylist(string[] paths, int index, bool playFirst = false)
+    public void InsertFilesIntoPlaylist(string[] paths, int index, bool playFirst = false) => InsertFilesIntoPlaylist(paths, index, playFirst, keepMissing: false);
+
+    private void InsertFilesIntoPlaylist(string[] paths, int index, bool playFirst, bool keepMissing)
     {
-        paths = ExpandPlaylistInputs(paths);
+        var missing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        paths = ExpandPlaylistInputs(paths, keepMissing, missing);
         if (paths.Length == 0) return;
         index = Math.Clamp(index, 0, Playlist.Count);
         bool wasEmpty = Playlist.Count == 0;
@@ -287,6 +290,7 @@ public partial class MainViewModel : ObservableObject
                 Title = MediaFormats.IsNetwork(path)
                     ? path
                     : Path.GetFileNameWithoutExtension(path),
+                Error = missing.Contains(path) ? PlaybackFailure.NotFound : ""
             });
         }
         for (int i = index; i < Playlist.Count; i++)
@@ -333,12 +337,16 @@ public partial class MainViewModel : ObservableObject
                 CurrentIndex = -1;
             }
         }
+        // The next and previous commands count from this position, so it has to follow the removed row.
+        else if (idx >= 0 && idx < CurrentIndex) CurrentIndex--;
+        else if (CurrentIndex >= Playlist.Count) CurrentIndex = Playlist.Count - 1;
     }
 
     [RelayCommand]
     private void ClearPlaylist()
     {
         _restoredSession = null;
+        _repeatingSectionFromEnd = false;
         foreach (var q in _upNext) q.QueuePosition = 0;
         _upNext.Clear();
         Playlist.Clear();
@@ -791,6 +799,7 @@ public partial class MainViewModel : ObservableObject
     {
         AuxiliaryAudioStopRequested?.Invoke();
         CancelRealtimeStart();
+        _failedInRow = new();
         if (index < 0 || index >= Playlist.Count) return;
         CheckpointSpoken(clear: true);
         PrepareHistory(Playlist[index]);
@@ -835,6 +844,16 @@ public partial class MainViewModel : ObservableObject
         _mediaService.PlayFile(CurrentItem.FilePath);
     }
 
+    /// <summary>Reopens the current item at the same position so video-output and scaler options take effect.</summary>
+    public void ReopenCurrentKeepingPosition()
+    {
+        if (!HasMedia || CurrentIndex < 0 || !IsPlaying) return;
+        long position = Math.Max(0, _mediaService.GetTime());
+        PlayAt(CurrentIndex);
+        _pendingResumeMs = position;
+        _pendingPositionExplicit = true;
+    }
+
     private readonly Dictionary<string, long> _resumePositions = new(StringComparer.OrdinalIgnoreCase);
     private long _pendingResumeMs = -1;
     private bool _pendingPositionExplicit;
@@ -864,6 +883,8 @@ public partial class MainViewModel : ObservableObject
     }
 
     private long _latestTimeMs;
+    private long _latestTimeGeneration;
+    private long _timeObservedGeneration = -1;
     private int _timeUpdatePending;
     private int _abSeekPending;
     private long _abSeekBlockedUntilTicks;
@@ -873,6 +894,7 @@ public partial class MainViewModel : ObservableObject
     private void OnTimeChanged(object? sender, MediaPlayerTimeChangedEventArgs e)
     {
         if (IsRealtimeAudio) return;
+        if (e.Time > 0) Interlocked.Exchange(ref _timeObservedGeneration, _mediaService.TransportGeneration);
         long guardTarget = Interlocked.Read(ref _seekGuardTargetMs);
         if (guardTarget >= 0)
         {
@@ -890,6 +912,7 @@ public partial class MainViewModel : ObservableObject
                 && Interlocked.Exchange(ref _abSeekPending, 1) == 0)
             {
                 long target = LoopA;
+                long generation = _mediaService.TransportGeneration;
                 int delay = _settings.AbLoopDelayMs;
                 if (SectionRepeat.IsFinished(Interlocked.Increment(ref _abRepeatsDone) - 1, _settings.AbLoopRepeatCount))
                 {
@@ -905,6 +928,8 @@ public partial class MainViewModel : ObservableObject
                     try
                     {
                         if (delay > 0) { _mediaService.Pause(); Thread.Sleep(delay); }
+                        // Stopping or choosing another track during the pause ends the repeat.
+                        if (generation != _mediaService.TransportGeneration) return;
                         if (LoopA >= 0 && LoopB >= 0) _mediaService.SeekTo(target);
                         if (delay > 0) _mediaService.Play();
                     }
@@ -924,6 +949,7 @@ public partial class MainViewModel : ObservableObject
         }
 
         Interlocked.Exchange(ref _latestTimeMs, e.Time);
+        Interlocked.Exchange(ref _latestTimeGeneration, _mediaService.TransportGeneration);
         if (Interlocked.Exchange(ref _timeUpdatePending, 1) != 0)
             return;
 
@@ -937,7 +963,10 @@ public partial class MainViewModel : ObservableObject
         dispatcher.InvokeAsync(() =>
         {
             Volatile.Write(ref _timeUpdatePending, 0);
+            // Ignore a position reported by a source that was replaced or stopped after it was sampled.
+            if (Interlocked.Read(ref _latestTimeGeneration) != _mediaService.TransportGeneration) return;
             long time = Interlocked.Read(ref _latestTimeMs);
+            if (time > 0) ClearFailures();
             if (CheckLinkedChapter(time)) return;
             if (ApplyVirtualEdit(time)) return;
             UpdateBilingual(time);
@@ -952,8 +981,10 @@ public partial class MainViewModel : ObservableObject
     private void OnLengthChanged(object? sender, MediaPlayerLengthChangedEventArgs e)
     {
         if (IsRealtimeAudio) return;
+        long generation = _mediaService.TransportGeneration;
         Application.Current?.Dispatcher.InvokeAsync(() =>
         {
+            if (generation != _mediaService.TransportGeneration) return;
             TotalDurationMs = e.Length;
             TotalTime = FormatTime(TimeSpan.FromMilliseconds(e.Length));
 
@@ -969,10 +1000,12 @@ public partial class MainViewModel : ObservableObject
                 bool explicitPosition = _pendingPositionExplicit;
                 _pendingResumeMs = -1;
                 _pendingPositionExplicit = false;
+                bool repeatingSection = _repeatingSectionFromEnd;
+                _repeatingSectionFromEnd = false;
                 if (explicitPosition || resumeAt < e.Length - 5_000)
                 {
                     _mediaService.SeekTo(resumeAt);
-                    PlaybackResumed?.Invoke(this, resumeAt);
+                    if (!repeatingSection) PlaybackResumed?.Invoke(this, resumeAt);
                 }
             }
             else if (e.Length > 0 && FeatureCatalog.IsEnabled(_settings, FeatureCatalog.AutoSkipIntroOutro))
@@ -1031,11 +1064,19 @@ public partial class MainViewModel : ObservableObject
 
     private void OnEndReached(object? sender, EventArgs e)
     {
+        long generation = _mediaService.TransportGeneration;
         Application.Current?.Dispatcher.InvokeAsync(() =>
         {
+            // A newer Play/Stop already superseded the source that ended.
+            if (generation != _mediaService.TransportGeneration) return;
             if (HandleRealtimeEnd()) return;
             if (AdvanceLinkedChapter()) return;
             if (HandleVirtualEnd()) return;
+            if (sender is not MainViewModel && RepeatSectionFromEnd(generation)) return;
+            // LibVLC reports an unrecognized or empty container as an end, not an error: nothing was ever
+            // timed and no duration was found. Report it and do not mark it as completed or loop on it.
+            bool unreadable = sender is not MainViewModel && Interlocked.Read(ref _timeObservedGeneration) != generation && _mediaService.GetDuration() <= 0;
+            if (unreadable) { _ = HandleFailureAsync(generation, canRetry: false); return; }
             FinishHistory("Completed");
             CheckpointSpoken(completed: true, clear: true);
             if (StopAfterCurrent)
@@ -1079,6 +1120,31 @@ public partial class MainViewModel : ObservableObject
         });
     }
 
+    private bool _repeatingSectionFromEnd;
+
+    // Time updates are coarse, so a source can end before one reaches a B point placed close to its end.
+    private bool RepeatSectionFromEnd(long generation)
+    {
+        if (LoopA < 0 || LoopB <= LoopA) return false;
+        if (SectionRepeat.IsFinished(Interlocked.Increment(ref _abRepeatsDone) - 1, _settings.AbLoopRepeatCount))
+        {
+            LoopA = -1; LoopB = -1; AbLoopLabel = "A-B";
+            return false;
+        }
+        _ = RestartSectionAsync(LoopA, _settings.AbLoopDelayMs, generation);
+        return true;
+    }
+
+    private async Task RestartSectionAsync(long start, int delay, long generation)
+    {
+        if (delay > 0) await Task.Delay(delay);
+        if (_shuttingDown || generation != _mediaService.TransportGeneration) return;
+        _pendingResumeMs = start;
+        _pendingPositionExplicit = true;
+        _repeatingSectionFromEnd = true;
+        _mediaService.Restart();
+    }
+
     private void RefreshTracks()
     {
         if (_shuttingDown || _mediaService.IsDisposed) return;
@@ -1111,6 +1177,8 @@ public partial class MainViewModel : ObservableObject
 
     private void ResetTimeDisplay()
     {
+        // A pending seek guard belongs to the previous source; keep it from hiding the next source's position.
+        Interlocked.Exchange(ref _seekGuardTargetMs, -1);
         CurrentTime = "0:00";
         TotalTime = "0:00";
         SeekPosition = 0;
@@ -1187,6 +1255,7 @@ public partial class MainViewModel : ObservableObject
         HistoryPreferenceChanged();
         SyncFilePreferenceReset();
         _mediaService.PlaybackSettings = _settings;
+        _mediaService.SetPreferredVideoOutput(PlaybackPreferences.VideoOutputModule(_settings.VideoOutput));
         _applyingAudioProfile = true;
         try
         {
@@ -1302,6 +1371,7 @@ public partial class MainViewModel : ObservableObject
             Title = "Open playlist",
             Filter = "Playlists|*.m3u;*.m3u8;*.pls;*.xspf|All files|*.*"
         };
+        UserFolders.Prefer(dialog, UserFolders.Playlists(_settings));
         if (ShowFileDialog(dialog) == true)
             LoadPlaylistFromFile(dialog.FileName);
     }
@@ -1326,6 +1396,7 @@ public partial class MainViewModel : ObservableObject
             Filter = "UTF-8 playlist|*.m3u8|M3U playlist|*.m3u|PLS playlist|*.pls|XSPF playlist|*.xspf",
             FileName = "FluxPlayer.m3u8"
         };
+        UserFolders.Prefer(dialog, UserFolders.Playlists(_settings));
         if (ShowFileDialog(dialog) == true)
         {
             try { PlaylistService.Write(dialog.FileName, Playlist); }
@@ -1411,17 +1482,19 @@ public partial class MainViewModel : ObservableObject
     public bool TryRecoverVideoOutput() => _mediaService.TryRecoverVideoOutput();
 
     public event EventHandler<string>? ErrorOccurred;
+    /// <summary>Raised only for a native playback failure of the current source, unlike general <see cref="ErrorOccurred"/> messages.</summary>
+    public event EventHandler<PlaybackFailedEventArgs>? PlaybackFailed;
 
     private static bool? ShowFileDialog(CommonDialog dialog) => Application.Current?.MainWindow is Window owner
         ? dialog.ShowDialog(owner) : dialog.ShowDialog();
 
     private void OnEncounteredError(object? sender, EventArgs e)
     {
+        long generation = _mediaService.TransportGeneration;
         PostOnUi(() =>
         {
-            if (_shuttingDown) return;
-            FinishHistory("Error");
-            ErrorOccurred?.Invoke(this, "Unable to play the file");
+            if (_shuttingDown || generation != _mediaService.TransportGeneration) return;
+            _ = HandleFailureAsync(generation, canRetry: true);
         });
     }
 

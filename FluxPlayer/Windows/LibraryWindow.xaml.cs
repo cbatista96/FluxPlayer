@@ -215,7 +215,7 @@ public partial class LibraryWindow : FluentWindow
 
     private void Export_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new SaveFileDialog { Filter = "UTF-8 playlist|*.m3u8|PLS|*.pls|XSPF|*.xspf", FileName = "My library.m3u8" };
+        var dialog = new SaveFileDialog { Filter = "UTF-8 playlist|*.m3u8|PLS|*.pls|XSPF|*.xspf", FileName = "My library.m3u8" }; UserFolders.Prefer(dialog, UserFolders.Playlists(_vm.CurrentSettings));
         if (dialog.ShowDialog(this) != true) return;
         var selected = MediaGrid.SelectedItems.Cast<LibraryEntry>().ToArray();
         try { PlaylistService.Write(dialog.FileName, (selected.Length > 0 ? selected : _filtered).Select(x => new MediaItem { FilePath = x.Path, Title = x.Title })); }

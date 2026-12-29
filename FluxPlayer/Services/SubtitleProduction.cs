@@ -89,7 +89,7 @@ public static class SubtitleProduction
     public static Task Burn(string media, string primary, string secondary, string destination, CancellationToken token) => Task.Run(async () =>
     {
         var sources = new List<SourceVersion> { SourceVersion.Capture(media), SourceVersion.Capture(primary) }; if (secondary != "") sources.Add(SourceVersion.Capture(secondary));
-        string work = Path.Combine(Path.GetTempPath(), "FluxSubtitles-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(work); string owned = Path.Combine(work, "captions.ass");
+        string work = UserFolders.TempDirectory("FluxSubtitles-"); string owned = Path.Combine(work, "captions.ass");
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token); deadline.CancelAfter(TimeSpan.FromHours(2)); token = deadline.Token;
         try
         {

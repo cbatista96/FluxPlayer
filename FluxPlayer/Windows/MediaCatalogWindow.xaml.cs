@@ -85,7 +85,7 @@ public partial class MediaCatalogWindow : FluentWindow
         if (_radio) { SaveButton.IsEnabled = !_busy; NameInput.IsReadOnly = false; RemoveButton.IsEnabled = SelectedStation != null && !_busy; return; }
         var list = SelectedList; bool editable = list != null && !list.Protected && !_busy;
         NameInput.IsReadOnly = !editable; SaveButton.IsEnabled = PlaylistActions.IsEnabled = editable;
-        ProtectButton.IsEnabled = list != null && !_busy; ProtectButton.Content = list?.Protected == true ? "Unlock playlist" : "Lock playlist";
+        ProtectButton.IsEnabled = list != null && !_busy; ProtectButton.Content = list?.Protected == true ? Localizer.T("Unlock playlist") : Localizer.T("Lock playlist");
         RemoveButton.IsEnabled = editable;
     }
     private void Selection_Changed(object sender, SelectionChangedEventArgs e) { if (_ready && !_updating) { _selectedId = (CatalogList.SelectedItem as Choice)?.Id; ShowSelection(); } }
@@ -147,7 +147,7 @@ public partial class MediaCatalogWindow : FluentWindow
     private async void Deduplicate_Click(object sender, RoutedEventArgs e) => await ChangeTracks(list => list.Tracks.DistinctBy(track => track.Path, StringComparer.Ordinal));
     private async void Import_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "Media playlists|*.m3u;*.m3u8;*.pls;*.xspf" }; if (dialog.ShowDialog(this) != true) return;
+        var dialog = new OpenFileDialog { Filter = "Media playlists|*.m3u;*.m3u8;*.pls;*.xspf" }; UserFolders.Prefer(dialog, UserFolders.Playlists(_vm.CurrentSettings)); if (dialog.ShowDialog(this) != true) return;
         string? name = _radio ? null : MediaToolsWindows.RequestText(this, _vm, "Import saved playlist", "New playlist name"); if (!_radio && string.IsNullOrWhiteSpace(name)) return;
         await Run(async () =>
         {
@@ -170,7 +170,7 @@ public partial class MediaCatalogWindow : FluentWindow
         var visibleIds = CatalogList.Items.Cast<Choice>().Select(item => item.Id).ToHashSet();
         SavedMediaTrack[] entries = _radio ? (_data?.Stations.Where(item => visibleIds.Contains(item.Id)).Select(item => new SavedMediaTrack(item.Url, item.Name)).ToArray() ?? Array.Empty<SavedMediaTrack>())
             : SelectedList?.Tracks.ToArray() ?? Array.Empty<SavedMediaTrack>();
-        var dialog = new SaveFileDialog { Title = "Export a new playlist copy", Filter = "UTF-8 playlist|*.m3u8|PLS|*.pls|XSPF|*.xspf", FileName = _radio ? "My radio.m3u8" : "My playlist.m3u8" };
+        var dialog = new SaveFileDialog { Title = "Export a new playlist copy", Filter = "UTF-8 playlist|*.m3u8|PLS|*.pls|XSPF|*.xspf", FileName = _radio ? "My radio.m3u8" : "My playlist.m3u8" }; UserFolders.Prefer(dialog, UserFolders.Playlists(_vm.CurrentSettings));
         if (dialog.ShowDialog(this) != true) return;
         await Run(async () => { await PlaylistService.WriteCopyAsync(dialog.FileName, entries, _lifetime.Token); if (!_closed) Status.Text = "New playlist copy saved."; });
     }

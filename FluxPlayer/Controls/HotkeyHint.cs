@@ -1,3 +1,4 @@
+using FluxPlayer.Services;
 using System.Windows;
 
 namespace FluxPlayer.Controls;
@@ -38,12 +39,13 @@ public static class HotkeyHint
             if (baseText == null)
             {
                 if (fe.ToolTip is not string tip) continue;
-                baseText = tip;
+                baseText = Localizer.TipSourceOf(fe, tip);
                 fe.SetValue(BaseTextProperty, baseText);
             }
 
             var keys = SplitKeys(GetAction(fe), gestureText);
             fe.ToolTip = keys.Count == 0 ? baseText : $"{baseText} ({string.Join(" / ", keys)})";
+            Localizer.ApplyTip(fe);
         }
     }
 

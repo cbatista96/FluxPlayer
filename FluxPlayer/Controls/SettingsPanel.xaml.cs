@@ -32,7 +32,7 @@ public partial class SettingsPanel : UserControl
 
         var version = typeof(SettingsPanel).Assembly.GetName().Version;
         if (version != null)
-            AboutVersionText.Text = $"Version {version.Major}.{version.Minor}.{version.Build}";
+            AboutVersionText.Text = Localizer.T("Version") + $" {version.Major}.{version.Minor}.{version.Build}";
 
         _settingsService = App.Services.GetRequiredService<SettingsService>();
         _settings = _settingsService.Load();
@@ -756,6 +756,25 @@ public partial class SettingsPanel : UserControl
 
     private static string NonEmpty(string s, string placeholder) =>
         string.IsNullOrWhiteSpace(s) ? placeholder : s;
+
+    private async void CheckUpdatesBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (!UpdateCheckService.AllowsManualCheck(_settings.UpdateCheckMode))
+        {
+            UpdateStatusLabel.Text = Localizer.T("Update checks are turned off.");
+            return;
+        }
+        CheckUpdatesButton.IsEnabled = false;
+        UpdateStatusLabel.Text = Localizer.T("Checking for updates…");
+        try
+        {
+            var result = await new UpdateCheckService().CheckAsync();
+            if (!result.Checked) UpdateStatusLabel.Text = Localizer.T(result.Error ?? "The update check could not finish.");
+            else if (!result.Newer) UpdateStatusLabel.Text = Localizer.T("FluxPlayer is up to date.");
+            else UpdateStatusLabel.Text = string.Format(Localizer.T("FluxPlayer {0} is available. You have {1}."), result.LatestVersion, result.CurrentVersion);
+        }
+        finally { CheckUpdatesButton.IsEnabled = true; }
+    }
 
     private static string ExtractPath(string s) =>
         s.StartsWith("(") && s.EndsWith(")") ? string.Empty : s;

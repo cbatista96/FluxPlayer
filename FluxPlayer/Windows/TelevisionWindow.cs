@@ -34,7 +34,7 @@ public sealed class TelevisionWindow : FeatureWorkbench
         }
         group.SelectionChanged += (_, _) => Channels(); channel.SelectionChanged += (_, _) => { var chosen = channel.SelectedItem as TvChannel; guide.ItemsSource = chosen == null ? null : _data.Guide.Where(p => p.GuideId == chosen.GuideId && p.EndUtc >= DateTimeOffset.UtcNow.AddHours(-6)).OrderBy(p => p.StartUtc).Take(300).ToArray(); };
         TvChannel Selected() => channel.SelectedItem as TvChannel ?? throw new InvalidOperationException("Choose a channel.");
-        string? Destination(string title) { var picker = new SaveFileDialog { Filter = "New stream recording|*.mkv", DefaultExt = ".mkv", FileName = title + " recording.mkv" }; return picker.ShowDialog(this) == true ? picker.FileName : null; }
+        string? Destination(string title) { var picker = new SaveFileDialog { Filter = "New stream recording|*.mkv", DefaultExt = ".mkv", FileName = title + " recording.mkv" }; UserFolders.Prefer(picker, UserFolders.StreamRecordings(vm.CurrentSettings)); return picker.ShowDialog(this) == true ? picker.FileName : null; }
         Action("Import IPTV M3U…", async () => { var picker = new OpenFileDialog { Filter = "IPTV playlists|*.m3u;*.m3u8" }; if (picker.ShowDialog(this) == true) { await vm.Television.ImportM3u(picker.FileName, OperationToken); await Refresh(); } });
         Action("Import XMLTV guide…", async () => { var picker = new OpenFileDialog { Filter = "XMLTV guide|*.xml;*.xmltv" }; if (picker.ShowDialog(this) == true) { await vm.Television.ImportGuide(picker.FileName, OperationToken); await Refresh(); } });
         Action("New channel…", async () => { if (new TvChannelEditor(this, vm, null).ShowDialog() == true) await Refresh(); });

@@ -55,7 +55,7 @@ public sealed class CinemaPeopleWindow : FeatureWorkbench
         var follow = new Button { Content = "Open related profile", HorizontalAlignment = HorizontalAlignment.Left, Padding = new(12, 7, 12, 7), Margin = new(0, 8, 0, 16) }; details.Children.Add(follow);
         details.Children.Add(new TextBlock { Text = "Discography", FontWeight = FontWeights.SemiBold, Margin = new(0, 4, 0, 6) });
         var releases = new ComboBox { DisplayMemberPath = "Display" }; System.Windows.Automation.AutomationProperties.SetName(releases, "Discography release"); details.Children.Add(releases);
-        var tracks = new ListBox { MaxHeight = 150, Margin = new(0, 8, 0, 12) }; tracks.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "ToolListItemStyle"); details.Children.Add(tracks);
+        var tracks = new ListBox { MaxHeight = 150, Margin = new(0, 8, 0, 12) }; System.Windows.Automation.AutomationProperties.SetName(tracks, "Tracks"); tracks.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "ToolListItemStyle"); details.Children.Add(tracks);
         details.Children.Add(new TextBlock { Text = "Cast and production credits", FontWeight = FontWeights.SemiBold, Margin = new(0, 4, 0, 6) });
         var credits = new TextBlock { TextWrapping = TextWrapping.Wrap }; details.Children.Add(credits);
         var grid = new Grid(); grid.ColumnDefinitions.Add(new()); grid.ColumnDefinitions.Add(new()); grid.Children.Add(table); var scroll = new ScrollViewer { Content = details, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }; Grid.SetColumn(scroll, 1); grid.Children.Add(scroll); View.Content = grid;
@@ -100,7 +100,7 @@ public sealed class ClassicalLibraryWindow : FeatureWorkbench
     {
         var search = Text("Search work and attributes", "", 240); var collection = Field("Collection", new ComboBox()); var composer = Field("Composer", new ComboBox()); CinemaUi.Compact(Form, 3);
         var table = Table(("Work", "Name", 3), ("Collection", "Collection", 2)); table.SelectionMode = DataGridSelectionMode.Single; View.Content = null;
-        var list = new ListBox { DisplayMemberPath = "Title", Margin = new(16, 0, 0, 0) }; list.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "ToolListItemStyle");
+        var list = new ListBox { DisplayMemberPath = "Title", Margin = new(16, 0, 0, 0) }; System.Windows.Automation.AutomationProperties.SetName(list, "Movements"); list.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "ToolListItemStyle");
         var attributes = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new(16, 12, 0, 0) };
         var right = new Grid(); right.RowDefinitions.Add(new()); right.RowDefinitions.Add(new() { Height = GridLength.Auto }); right.Children.Add(list); Grid.SetRow(attributes, 1); right.Children.Add(attributes);
         var grid = new Grid(); grid.ColumnDefinitions.Add(new()); grid.ColumnDefinitions.Add(new()); grid.Children.Add(table); Grid.SetColumn(right, 1); grid.Children.Add(right); View.Content = grid;

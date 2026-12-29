@@ -28,6 +28,7 @@ public partial class MiniPlayerWindow : Wpf.Ui.Controls.FluentWindow
     public MiniPlayerWindow()
     {
         InitializeComponent();
+        PreviewMouseDown += (_, _) => _keyboardFocus.Mouse();
 
         _hideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.2) };
         _hideTimer.Tick += (_, _) =>
@@ -44,6 +45,9 @@ public partial class MiniPlayerWindow : Wpf.Ui.Controls.FluentWindow
 
         _progressTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
         _progressTimer.Tick += (_, _) => RefreshState();
+
+        // Below this height only a sliver of the cover would fit; the title above already names the track.
+        AudioCard.SizeChanged += (_, _) => AudioCard.Opacity = AudioCard.ActualHeight < 88 ? 0 : 1;
 
         Loaded += (_, _) =>
         {
@@ -103,6 +107,7 @@ public partial class MiniPlayerWindow : Wpf.Ui.Controls.FluentWindow
     {
         if (_controlsVisible == visible) return;
         _controlsVisible = visible;
+        if (!visible) _keyboardFocus.Release(this, ControlsOverlay);
         if (visible) RefreshState();
         var anim = new DoubleAnimation(visible ? 1 : 0, TimeSpan.FromMilliseconds(visible ? 180 : 320))
         {
@@ -144,8 +149,17 @@ public partial class MiniPlayerWindow : Wpf.Ui.Controls.FluentWindow
         }
     }
 
+    private readonly FluxPlayer.Controls.KeyboardFocus _keyboardFocus = new();
+
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (_keyboardFocus.Owns(e.Key, Keyboard.Modifiers, Keyboard.FocusedElement))
+        {
+            SetControlsVisible(true);
+            _hideTimer.Stop();
+            _hideTimer.Start();
+            return;
+        }
         var mp = _mediaPlayer;
         switch (e.Key)
         {
@@ -179,8 +193,13 @@ public partial class MiniPlayerWindow : Wpf.Ui.Controls.FluentWindow
     {
         var mp = _mediaPlayer;
         if (mp == null) return;
-        bool wasPlaying = mp.IsPlaying;
-        if (wasPlaying) mp.Pause(); else mp.Play();
+        // Go through the player so its pause tracking and direct audio engine see the same command.
+        var player = DataContext as FluxPlayer.ViewModels.MainViewModel;
+        bool wasPlaying = player?.Engine.IsPlaying ?? mp.IsPlaying;
+        if (player is { HasMedia: false }) return;
+        if (player != null) player.PlayPauseCommand.Execute(null);
+        else if (wasPlaying) mp.Pause();
+        else mp.Play();
 
         PlayIcon.IsPlaying = !wasPlaying;
         _playStateLockedUntil = DateTime.UtcNow.AddMilliseconds(700);

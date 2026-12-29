@@ -1,6 +1,6 @@
 # Microsoft Store submission
 
-FluxPlayer uses the **MSIX** path for its x64 WPF desktop application. A preview package has a development identity. Do not submit that package. Microsoft signs the public Store package after certification. The GitHub installer has its own independent signing status.
+FluxPlayer uses the **MSIX** path for its x64 WPF desktop application. A preview package has a development identity. Do not submit that package. Microsoft signs the public Store package after certification. The GitHub installer has its own independent signing status. The complete publication sequence, including the GitHub release, is in [Publishing FluxPlayer](GITHUB-RELEASE.md).
 
 1. In [Partner Center](https://partner.microsoft.com/dashboard), create a Windows MSIX app and reserve the product name. In **Product identity**, copy the Package/Identity/Name, Package/Identity/Publisher and Package/Properties/PublisherDisplayName values exactly.
 2. Build the desktop payload and package it with those values. Use a clean output directory. The resulting unsigned MSIX is for Partner Center.

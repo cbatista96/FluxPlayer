@@ -6,7 +6,8 @@
 
         <Image x:Name="MiniVideoImage" Stretch="Uniform" StretchDirection="Both" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" SnapsToDevicePixels="True" UseLayoutRounding="True" RenderOptions.BitmapScalingMode="LowQuality" />
 
-        <Border Margin="12,42,12,92" Padding="12" CornerRadius="8" Background="{DynamicResource FxCardBrush}" Visibility="{Binding IsAudioMode, Converter={StaticResource BoolToVis}}">
+        <!-- The mini player is black in every theme, so its card keeps a dark surface too. -->
+        <Border x:Name="AudioCard" Margin="12,42,12,92" Padding="12" CornerRadius="8" Background="#1FFFFFFF" Visibility="{Binding IsAudioMode, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="64" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <Grid Width="64" Height="64">

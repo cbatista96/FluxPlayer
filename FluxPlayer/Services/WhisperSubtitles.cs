@@ -68,7 +68,7 @@ public static class WhisperSubtitles
         destination = Path.GetFullPath(destination);
         if (!Path.GetExtension(destination).Equals(".srt", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Choose an .srt output file.");
         if (File.Exists(destination)) throw new IOException("The destination already exists. Choose another name.");
-        string folder = Path.Combine(Path.GetTempPath(), "FluxPlayer-whisper-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);
+        string folder = UserFolders.TempDirectory("FluxPlayer-whisper-");
         try
         {
             string wav = Path.Combine(folder, "audio.wav"), outputBase = Path.Combine(folder, "result");

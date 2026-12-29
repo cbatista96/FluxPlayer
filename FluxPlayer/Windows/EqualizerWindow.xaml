@@ -31,7 +31,7 @@
             <Setter Property="TickFrequency" Value="0.5" />
             <Setter Property="Width" Value="30" />
             <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FxFocusVisualStyle}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -102,10 +102,10 @@
             <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="" FontFamily="Segoe Fluent Icons" FontSize="15" Foreground="{DynamicResource FxAccentTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
                 <TextBlock Text="Equalizer" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                <TextBlock Text="{Binding EqualizerBandCount, StringFormat= · {0} bands + preamplifier}" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                <TextBlock x:Name="BandCountText" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <ui:ToggleSwitch x:Name="EnableSwitch" VerticalAlignment="Center" Margin="0,0,10,0" OnContent="Enabled" OffContent="Off" Checked="EnableSwitch_Changed" Unchecked="EnableSwitch_Changed" />
+                <ui:ToggleSwitch x:Name="EnableSwitch" AutomationProperties.Name="Equalizer" VerticalAlignment="Center" Margin="0,0,10,0" OnContent="Enabled" OffContent="Off" Checked="EnableSwitch_Changed" Unchecked="EnableSwitch_Changed" />
                 <Button Style="{StaticResource CaptionCloseBtn}" Height="44" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Content="" ToolTip="Close (Esc)" Click="CloseBtn_Click" />
             </StackPanel>
         </Grid>
@@ -124,16 +124,23 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Grid Grid.ColumnSpan="2" VerticalAlignment="Center">
+                    <!-- The preset list gives up width first, so longer translations keep every button inside the window. -->
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" MinWidth="90" MaxWidth="220" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <TextBlock Text="Preset" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <ComboBox x:Name="PresetCombo" Width="220" Height="32" FontSize="12.5" VerticalContentAlignment="Center" MaxDropDownHeight="360" SelectionChanged="PresetCombo_SelectionChanged" />
-                    <Button Style="{StaticResource EqChip}" Margin="8,0,0,0" ToolTip="Previous preset" Click="PrevPreset_Click" Padding="9,0">
+                    <ComboBox Grid.Column="1" x:Name="PresetCombo" MinWidth="0" Height="32" FontSize="12.5" VerticalContentAlignment="Center" MaxDropDownHeight="360" SelectionChanged="PresetCombo_SelectionChanged" />
+                    <Button Grid.Column="2" Style="{StaticResource EqChip}" Margin="8,0,0,0" ToolTip="Previous preset" Click="PrevPreset_Click" Padding="9,0">
                         <TextBlock Text="" FontFamily="Segoe Fluent Icons" FontSize="11" />
                     </Button>
-                    <Button Style="{StaticResource EqChip}" Margin="4,0,0,0" ToolTip="Next preset" Click="NextPreset_Click" Padding="9,0">
+                    <Button Grid.Column="3" Style="{StaticResource EqChip}" Margin="4,0,8,0" ToolTip="Next preset" Click="NextPreset_Click" Padding="9,0">
                         <TextBlock Text="" FontFamily="Segoe Fluent Icons" FontSize="11" />
                     </Button>
-                </StackPanel>
+                </Grid>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <CheckBox x:Name="AntiClipCheck" Content="Compensate gain" FontSize="12" MinWidth="0" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="Leave headroom for boosted bands. Extended layouts estimate the combined filter response. This is not a peak limiter." Checked="AntiClip_Changed" Unchecked="AntiClip_Changed" />
                     <Button Style="{StaticResource EqChip}" ToolTip="Reset to flat" Click="Reset_Click">
@@ -164,7 +171,7 @@
                     <Canvas x:Name="GridCanvas" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" IsHitTestVisible="False" />
 
                     <TextBlock x:Name="PreampValue" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" Text="0.0" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    <Slider x:Name="PreampSlider" Grid.Row="1" Grid.Column="1" Style="{StaticResource EqSlider}" ToolTip="Requested preamp (double-click: 0 dB). The ten-band engine caps effective gain at +7.96 dB. Gain compensation can reduce it further." ValueChanged="PreampSlider_ValueChanged" MouseDoubleClick="PreampSlider_MouseDoubleClick" />
+                    <Slider x:Name="PreampSlider" AutomationProperties.Name="Preamp" Grid.Row="1" Grid.Column="1" Style="{StaticResource EqSlider}" ToolTip="Requested preamp (double-click: 0 dB). The ten-band engine caps effective gain at +7.96 dB. Gain compensation can reduce it further." ValueChanged="PreampSlider_ValueChanged" MouseDoubleClick="PreampSlider_MouseDoubleClick" />
                     <TextBlock Grid.Row="2" Grid.Column="1" Text="PRE" HorizontalAlignment="Center" VerticalAlignment="Bottom" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource FxAccentTextBrush}" />
                     <Rectangle Grid.Row="0" Grid.RowSpan="3" Grid.Column="2" Width="1" HorizontalAlignment="Center" Fill="{DynamicResource FxDividerBrush}" />
 

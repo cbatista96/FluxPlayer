@@ -60,7 +60,7 @@ public sealed class SonicLibraryWindow : FeatureWorkbench
                     }
                     return result.ToArray();
                 }, filterJob.Token);
-                if (IsClosed || generation != _filterGeneration) return; sources.ItemsSource = rows; Status.Text = $"Showing {rows.Length:N0} indexed tracks (20,000-row view limit). Select 1–100 to analyze. Stored labels do not certify freshness; comparison rechecks file stamps.";
+                if (IsClosed || generation != _filterGeneration) return; sources.ItemsSource = rows; Status.Text = $"{rows.Length:N0} indexed tracks (20,000-row view limit). Select 1–100 to analyze. Stored labels do not certify freshness; comparison rechecks file stamps.";
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) when (ex is not OutOfMemoryException) { if (!IsClosed && generation == _filterGeneration) Status.Text = ex.Message; }

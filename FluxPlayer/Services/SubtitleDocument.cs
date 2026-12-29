@@ -11,10 +11,16 @@ public sealed record SubtitleCue(long StartMs, long EndMs, string Text)
 
 public static partial class SubtitleDocument
 {
-    public static SubtitleCue[] Read(string path, bool preserveLineBreaks = false)
+    public static SubtitleCue[] Read(string path, bool preserveLineBreaks = false) => Read(path, "Auto", preserveLineBreaks);
+
+    public static SubtitleCue[] Read(string path, string encoding, bool preserveLineBreaks)
     {
         if (new FileInfo(path).Length > SubtitleEditingService.MaximumFileBytes) throw new InvalidDataException("The subtitle file exceeds 16 MB.");
-        string text = File.ReadAllText(path).Replace("\r\n", "\n");
+        return Parse(path, SubtitleEncodings.ReadAllText(path, encoding).Replace("\r\n", "\n"), preserveLineBreaks);
+    }
+
+    public static SubtitleCue[] Parse(string path, string text, bool preserveLineBreaks)
+    {
         var cues = new List<SubtitleCue>();
         if (System.IO.Path.GetExtension(path).ToLowerInvariant() is ".ass" or ".ssa")
         {

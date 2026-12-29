@@ -6,9 +6,29 @@ Cambios de FluxPlayer desde la primera publicación. Los hitos anteriores se reg
 
 ## [Sin publicar]
 
+## [1.5.0] - 2026-12-28
+
+### Añadido
+
+- Si un archivo de la lista falla, el motivo aparece en rojo debajo del título y la reproducción sigue con el siguiente. Si no queda ninguno válido, la lista termina.
+- El alto contraste está en Ajustes → General → Apariencia, separado de los temas, y funciona sobre el tema claro o el oscuro.
+- Tab llega a todos los botones de la ventana principal. Espacio, Intro y las flechas actúan sobre el botón marcado.
+- Las ventanas de herramientas se pueden reducir hasta 480 px de alto; lo que no cabe se desplaza.
+- Los ajustes que se guardaban sin efecto ahora se aplican: salida y escalado de vídeo, cursor limitado en pantalla completa, codificación de subtítulos, carpetas de listas y grabaciones, carpeta temporal, texto grande, lectura en voz de mensajes y subtítulos, velocidad y volumen de voz, y búsqueda de actualizaciones. Comprobar ahora, en Acerca de, avisa si hay una versión más nueva en GitHub y no la descarga ni la instala.
+
 ### Cambiado
 
+- Unas 635 frases que seguían en inglés ahora salen en español.
 - La página del proyecto y las notas de 1.4.0 ahora tienen la misma cobertura en inglés y español, con capturas de los cuatro temas.
+- La guía para publicar en GitHub y en Microsoft Store está en `docs/GITHUB-RELEASE.md`.
+
+### Arreglado
+
+- Cambiar o detener un vídeo con subtítulos recién abierto ya no congela la ventana varios segundos.
+- Los subtítulos ya no parpadean cuando el equipo va cargado.
+- El reproductor obedece la última orden al pausar mientras abre, quitar filas de la lista o interrumpir una repetición A–B.
+- Cerrar una ventana que aún se está abriendo ya no provoca un error.
+- El botón Restablecer del ecualizador se ve entero en español, y el minirreproductor se lee con el tema claro.
 
 ## [1.4.0] - 2026-11-12
 
@@ -64,4 +84,5 @@ Cambios de FluxPlayer desde la primera publicación. Los hitos anteriores se reg
 | 2026-10-23 | Herramientas multimedia por categorías y edición de letras sincronizadas con tiempos precisos. | [56537ee](https://github.com/cbatista96/FluxPlayer/commit/56537ee) |
 | 2026-10-22 | Código inicial, perfiles aislados, restauración de biblioteca, sincronización de subtítulos, DSP nativo, enrutamiento y capítulos avanzados. | [cbf7021](https://github.com/cbatista96/FluxPlayer/commit/cbf7021) |
 
+[1.5.0]: https://github.com/cbatista96/FluxPlayer/releases/tag/v1.5.0
 [1.4.0]: https://github.com/cbatista96/FluxPlayer/releases/tag/v1.4.0

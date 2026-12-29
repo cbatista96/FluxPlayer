@@ -27,26 +27,12 @@ public class FeatureWorkbench : Wpf.Ui.Controls.FluentWindow
         var scroll = new ScrollViewer { Content = Form, MaxHeight = 320, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new(0, 0, 0, 14) }; Grid.SetRow(scroll, 1); root.Children.Add(scroll); Grid.SetRow(View, 2); root.Children.Add(View);
         var footer = new StackPanel { Margin = new(0, 14, 0, 0) }; footer.Children.Add(Actions); footer.Children.Add(Status); Grid.SetRow(footer, 3); root.Children.Add(footer); Content = ToolWindowChrome.Wrap(this, root);
         SourceInitialized += (_, _) => ThemeService.Apply(vm.CurrentTheme, this); Closed += (_, _) => { IsClosed = true; Lifetime.Cancel(); };
-        Loaded += (_, _) => FitToOwnerScreen();
-    }
-    private void FitToOwnerScreen()
-    {
-        var handle = new System.Windows.Interop.WindowInteropHelper(Owner ?? this).Handle;
-        var working = System.Windows.Forms.Screen.FromHandle(handle).WorkingArea;
-        var transform = PresentationSource.FromVisual(Owner ?? this)?.CompositionTarget?.TransformFromDevice ?? System.Windows.Media.Matrix.Identity;
-        var area = Rect.Transform(new Rect(working.X, working.Y, working.Width, working.Height), transform);
-        // Large catalog/export editors must keep their title bar and footer
-        // accessible on smaller displays and at increased Windows text scaling.
-        MinWidth = Math.Min(MinWidth, area.Width); MinHeight = Math.Min(MinHeight, area.Height);
-        Width = Math.Min(Width, area.Width); Height = Math.Min(Height, area.Height);
-        Left = Math.Clamp(Left, area.Left, area.Right - Width);
-        Top = Math.Clamp(Top, area.Top, area.Bottom - Height);
     }
     protected T Field<T>(string label, T control) where T : Control
-    { var panel = new StackPanel { Margin = new(0, 0, 0, 12) }; panel.Children.Add(new TextBlock { Text = label, Margin = new(0, 0, 0, 6) }); panel.Children.Add(control); AutomationProperties.SetName(control, label); Form.Children.Add(panel); return control; }
+    { var panel = new StackPanel { Margin = new(0, 0, 0, 12) }; panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 6) }); panel.Children.Add(control); AutomationProperties.SetName(control, label); Form.Children.Add(panel); return control; }
     protected TextBox Text(string label, string value = "", int max = 4096) => Field(label, new TextBox { Text = value, MaxLength = max, Padding = new(10, 7, 10, 7) });
     protected ComboBox Choice(string label, IEnumerable<string> choices, int selected = 0) => Field(label, new ComboBox { ItemsSource = choices, SelectedIndex = selected });
-    protected CheckBox Toggle(string label, bool value = false) { var control = new CheckBox { Content = label, IsChecked = value, Margin = new(0, 0, 0, 12) }; Form.Children.Add(control); return control; }
+    protected CheckBox Toggle(string label, bool value = false) { var control = new CheckBox { Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap }, IsChecked = value, Margin = new(0, 0, 0, 12) }; Form.Children.Add(control); return control; }
     protected Button Action(string name, Func<Task> work)
     { var button = new Button { Content = name, Padding = new(14, 8, 14, 8), Margin = new(0, 0, 8, 6) }; button.Click += async (_, _) => await Run(work); Actions.Children.Add(button); return button; }
     protected async Task Run(Func<Task> work)

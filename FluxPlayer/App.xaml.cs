@@ -59,6 +59,7 @@ public partial class App : Application
             if (_singleInstance == null) { Shutdown(0); return; }
         }
         ThemeService.ApplyDialogPalette(startupSettings.Theme == AppTheme.LightMica);
+        ThemeService.SetHighContrast(startupSettings.HighContrastMode);
 
         bool adaptiveCache = FeatureCatalog.IsEnabled(startupSettings, FeatureCatalog.AdaptiveCacheBySource);
         bool ultraFastStartup = FeatureCatalog.IsEnabled(startupSettings, FeatureCatalog.UltraFastStartup);
@@ -69,7 +70,9 @@ public partial class App : Application
         string selectedDecoder = startupSettings.Enhancements.GpuPolicy.Resolve(GpuRenderPolicy.Detect(), effectiveHardwareDecoding);
         effectiveHardwareDecoding &= selectedDecoder != "none";
 
-        string? effectiveVideoOutput = null;
+        string? effectiveVideoOutput = PlaybackPreferences.VideoOutputModule(startupSettings.VideoOutput);
+        UserFolders.Apply(startupSettings);
+        LargeInterfaceText.SetEnabled(startupSettings.LargeUiText);
 
         services.AddSingleton(settingsService);
         services.AddSingleton(new MediaService(
@@ -91,8 +94,12 @@ public partial class App : Application
 
         Services = services.BuildServiceProvider();
 
+        TitleBarCloseGuard.Register();
         // Every window (including tool windows built in code) is translated once it is loaded, and again when the language changes.
-        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) => Localizer.Apply((Window)sender)));
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) => { Localizer.Apply((Window)sender); AccessibleNames.Apply((Window)sender); LargeInterfaceText.Apply((Window)sender); }));
+        // Menus filled in when they open, and tooltips inside list rows, are not there yet when the window loads.
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ContextMenu), System.Windows.Controls.ContextMenu.OpenedEvent, new RoutedEventHandler((sender, _) => { Localizer.Apply((System.Windows.Controls.ContextMenu)sender); LargeInterfaceText.Apply((System.Windows.Controls.ContextMenu)sender); }));
+        EventManager.RegisterClassHandler(typeof(FrameworkElement), System.Windows.Controls.ToolTipService.ToolTipOpeningEvent, new System.Windows.Controls.ToolTipEventHandler((sender, _) => Localizer.ApplyTip((FrameworkElement)sender)));
         // Esc closes auxiliary windows the way Windows dialogs do. Windows that give Esc another meaning (leave fullscreen, cancel an edit, close a drop-down) keep their own handling.
         EventManager.RegisterClassHandler(typeof(Window), Keyboard.KeyDownEvent, new KeyEventHandler((sender, e) =>
         {
@@ -103,7 +110,7 @@ public partial class App : Application
             window.Dispatcher.BeginInvoke(() => { if (window.IsLoaded && window.IsVisible) window.Close(); }, System.Windows.Threading.DispatcherPriority.Background);
             e.Handled = true;
         }));
-        Localizer.Changed += (_, _) => Dispatcher.BeginInvoke(() => { foreach (Window window in Windows) Localizer.Apply(window); });
+        Localizer.Changed += (_, _) => Dispatcher.BeginInvoke(() => { foreach (Window window in Windows) { Localizer.Apply(window); LargeInterfaceText.Apply(window); } });
         var mainWindow = Services.GetRequiredService<MainWindow>();
         mainWindow.Show();
         _singleInstance?.ListenForLaunches(launch => Dispatcher.BeginInvoke(() => OpenFromOtherInstance(mainWindow, launch)));

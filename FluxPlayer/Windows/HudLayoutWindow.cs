@@ -1,4 +1,5 @@
 using FluxPlayer.Models;
+using FluxPlayer.Services;
 using FluxPlayer.ViewModels;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
@@ -28,9 +29,10 @@ public sealed class HudLayoutWindow : FeatureWorkbench
         void Load(HudLayout layout) { rows.Clear(); foreach (var w in layout.Widgets) rows.Add(new() { Kind = w.Kind, X = w.X, Y = w.Y, Width = w.Width, Height = w.Height, Visible = w.Visible }); }
         Load(current);
         var grid = Table(); grid.IsReadOnly = false; grid.SelectionMode = DataGridSelectionMode.Single;
-        grid.Columns.Add(new DataGridComboBoxColumn { Header = "Widget", ItemsSource = HudLayout.Kinds, SelectedItemBinding = new Binding("Kind") });
+        static Style VisibleStyle(Style basedOn) => new(typeof(CheckBox), basedOn) { Setters = { new Setter(System.Windows.Automation.AutomationProperties.NameProperty, Localizer.T("Visible")) } };
+        grid.Columns.Add(new DataGridComboBoxColumn { Header = "Widget", ItemsSource = HudLayout.Kinds, SelectedItemBinding = new Binding("Kind"), ElementStyle = Localizer.ChoiceStyle(DataGridComboBoxColumn.DefaultElementStyle, "Widget"), EditingElementStyle = Localizer.ChoiceStyle(DataGridComboBoxColumn.DefaultEditingElementStyle, "Widget") });
         foreach (string field in new[] { "X", "Y", "Width", "Height" }) grid.Columns.Add(new DataGridTextColumn { Header = field, Binding = new Binding(field), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-        grid.Columns.Add(new DataGridCheckBoxColumn { Header = "Visible", Binding = new Binding("Visible") }); grid.ItemsSource = rows;
+        grid.Columns.Add(new DataGridCheckBoxColumn { Header = "Visible", Binding = new Binding("Visible"), ElementStyle = VisibleStyle(DataGridCheckBoxColumn.DefaultElementStyle), EditingElementStyle = VisibleStyle(DataGridCheckBoxColumn.DefaultEditingElementStyle) }); grid.ItemsSource = rows;
         Action("Add widget", () => { if (rows.Count >= 40) throw new ArgumentException("Use up to forty widgets."); rows.Add(new()); return Task.CompletedTask; });
         Action("Remove selected", () => { if (grid.SelectedItem is WidgetRow row) rows.Remove(row); return Task.CompletedTask; });
         Action("Move selected forward", () => { int i = grid.SelectedIndex; if (i >= 0 && i < rows.Count - 1) { rows.Move(i, i + 1); grid.SelectedIndex = i + 1; } return Task.CompletedTask; });

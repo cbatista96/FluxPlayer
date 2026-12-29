@@ -65,8 +65,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         InitializeComponent();
         _vm = vm;
         InitializeExternalExperience();
+        InitializeKeyboardFocus();
         DataContext = _vm;
         _runtimeSettings = _vm.CurrentSettings;
+        InitializePreferenceRuntime();
         Localizer.Use(_runtimeSettings.Language);
         Localizer.Changed += (_, _) => Dispatcher.BeginInvoke(ApplyInterfaceLanguage);
         Loaded += (_, _) => ApplyInterfaceLanguage();
@@ -74,20 +76,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (_vm.MediaPlayer != null)
             _videoRenderer = new VlcWpfRenderer(_vm.Engine, VideoImage);
 
-        _vm.ThemeChangeRequested += (_, theme) =>
-        {
-            if (!_isFullscreen)
-                ThemeService.Apply(theme, this);
-            ApplyThemeAwareBrushes(theme);
-            if (_isFullscreen) Background = Brushes.Black;
-            if (_settingsWindow != null)
-                _settingsWindow.SyncTheme(theme);
-            _equalizerWindow?.SyncTheme(theme);
-            SyncOpenToolWindowThemes(theme);
-        };
+        _vm.ThemeChangeRequested += (_, theme) => ApplyThemeEverywhere(theme);
         _vm.SnapshotTaken += OnSnapshotTaken;
         _vm.OpenUrlRequested += OnOpenUrlRequested;
         _vm.ErrorOccurred += OnErrorOccurred;
+        _vm.PlaybackFailed += OnPlaybackFailed;
         _vm.PlaybackCloseRequested += (_, _) => Close();
         _playlistVisibleBeforeFullscreen = _vm.IsPlaylistVisible;
 
@@ -177,12 +170,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         SizeChanged += (_, _) =>
         {
             UpdateResponsiveLayout();
+            FitAudioCard();
             ReanchorPopups();
         };
 
         LocationChanged += (_, _) => ReanchorPopups();
 
-        Deactivated += (_, _) => CloseTransientPopups();
+        Deactivated += (_, _) => { CloseTransientPopups(); ReleaseFullscreenCursorLock(); };
         if (Application.Current != null)
             Application.Current.Deactivated += (_, _) => CloseTransientPopups();
 
@@ -207,6 +201,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             if (_isFullscreen)
             {
                 FullscreenOsd.BeginAnimation(OpacityProperty, fade);
+                _keyboardFocus.Release(this, FullscreenOsd);
                 Cursor = Cursors.None;
             }
             _chromeHidden = true;
@@ -333,6 +328,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         Activated += (_, _) =>
         {
+            ApplyFullscreenCursorLock();
             if (!_backdropDirty) return;
             _backdropDirty = false;
             ForceReapplyBackdrop();
@@ -364,6 +360,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             try { VolumeOsdPopup.IsOpen = false; } catch { }
             try { _settingsWindow?.Close(); } catch { }
             try { _videoRenderer?.Dispose(); } catch { }
+            DisposePreferenceRuntime();
         };
     }
 
@@ -377,10 +374,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _recoveryInProgress = false;
     }
 
-    private void TriggerVideoRecovery(string reason)
+    private bool TriggerVideoRecovery(string reason, bool failed = false)
     {
-        if (_recoveryInProgress)
-            return;
+        // A source that failed gets its own attempt even right after the previous one was recovered.
+        if (_recoveryInProgress && !failed)
+            return false;
 
         _recoveryInProgress = true;
         _lastRecoveryAttemptAtUtc = DateTime.UtcNow;
@@ -412,6 +410,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 _playbackBecameActiveAtUtc = DateTime.UtcNow;
             });
         });
+        return switchedProfile;
     }
 
     private double _currentVideoAspect = 0;
@@ -696,7 +695,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (LeftAudioGroup.Visibility != Visibility.Visible && _vm.AudioTracks.Count > 1)
         {
             AddPopupSeparator();
-            AddPopupRow("\uE8D6", $"Audio track: {_vm.SelectedAudioTrack?.Name ?? "-"}",
+            AddPopupRow("\uE8D6", $"Audio track: {_vm.SelectedAudioTrack?.Label ?? "-"}",
                 () => CycleTrack(_vm.AudioTracks, t => _vm.SelectedAudioTrack = t, _vm.SelectedAudioTrack),
                 hasMedia, keepOpen: true);
         }
@@ -704,7 +703,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             AddPopupSeparator();
             if (_vm.SubtitleTracks.Count > 1)
-                AddPopupRow("\uED1E", $"Subtitles: {_vm.SelectedSubtitleTrack?.Name ?? "-"}",
+                AddPopupRow("\uED1E", $"Subtitles: {_vm.SelectedSubtitleTrack?.Label ?? "-"}",
                     () => CycleTrack(_vm.SubtitleTracks, t => _vm.SelectedSubtitleTrack = t, _vm.SelectedSubtitleTrack),
                     hasMedia, keepOpen: true);
             AddPopupRow("\uE8E5", "Load external subtitle",
@@ -1051,6 +1050,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
+        _keyboardFocus.Mouse();
         if (_controlsLocked && !IsInsideLockBadge(e.OriginalSource))
         {
             e.Handled = true;
@@ -1153,6 +1153,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void ShowVolumeOsd()
     {
+        double maxVolume = Math.Max(100, _vm.MaxVolume);
+        int volumePercent = Math.Clamp((int)Math.Round(_vm.Volume), 0, (int)maxVolume);
+        bool muted = _vm.IsMuted || volumePercent == 0;
+        string volumeText = muted ? "Muted"
+            : volumePercent > 100 ? $"Volume {volumePercent}% (boost)"
+            : $"Volume {volumePercent}%";
+        SpeakOsd(volumeText);
+
         if (!_vm.CurrentSettings.Enhancements.OsdEnabled) return;
         if (!IsFeatureEnabled(FeatureCatalog.FullOsd))
             return;
@@ -1162,16 +1170,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         if (!IsThisAppForeground()) return;
 
-        double maxVolume = Math.Max(100, _vm.MaxVolume);
-        int volumePercent = Math.Clamp((int)Math.Round(_vm.Volume), 0, (int)maxVolume);
-        bool muted = _vm.IsMuted || volumePercent == 0;
         VolumeOsdIcon.Text = muted
             ? "\uE74F"
             : _vm.Volume < 33 ? "\uE993"
             : _vm.Volume < 66 ? "\uE994" : "\uE995";
-        VolumeOsdText.Text = Localizer.Rich(muted ? "Muted"
-            : volumePercent > 100 ? $"Volume {volumePercent}% (boost)"
-            : $"Volume {volumePercent}%");
+        VolumeOsdText.Text = Localizer.Rich(volumeText);
 
         if (!VolumeOsdPopup.IsOpen)
             VolumeOsdPopup.IsOpen = true;
@@ -1223,6 +1226,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void ShowActionOsd(string iconGlyph, string text)
     {
+        SpeakOsd(text);
         if (!_vm.CurrentSettings.Enhancements.OsdEnabled) return;
         if (!IsFeatureEnabled(FeatureCatalog.FullOsd))
             return;
@@ -1400,7 +1404,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         // Right-clicking empty space still offers the whole-playlist entries (sort, copy all paths); the per-item ones are disabled.
         bool hasItem = _playlistCtxItem != null;
-        foreach (var entry in PlaylistItemMenu.Items.OfType<MenuItem>().Where(entry => entry != PlCtxCopyAll && entry.Header as string != "Sort the playlist"))
+        foreach (var entry in PlaylistItemMenu.Items.OfType<MenuItem>().Where(entry => entry != PlCtxCopyAll && entry != PlCtxSort))
             entry.IsEnabled = hasItem;
         PlCtxCopyAll.IsEnabled = _vm.Playlist.Count > 0;
         PlCtxView.IsEnabled = true;
@@ -1408,7 +1412,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (_playlistCtxItem == null) return;
         bool isCurrent = ReferenceEquals(_playlistCtxItem, _vm.CurrentItem);
         bool isLocal = !_playlistCtxItem.IsNetwork;
-        PlCtxQueue.Header = _playlistCtxItem.QueuePosition > 0 ? "Remove from queue" : "Play next";
+        PlCtxQueue.Header = _playlistCtxItem.QueuePosition > 0 ? Localizer.T("Remove from queue") : Localizer.T("Play next");
         PlCtxQueue.IsEnabled = !isCurrent;
         PlCtxReveal.IsEnabled = isLocal && File.Exists(_playlistCtxItem.FilePath);
         PlCtxMove.IsEnabled = _playlistFilter.Length == 0;
@@ -1456,7 +1460,16 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         ShowActionOsd("", Localizer.T("Playlist sorted"));
     }
 
-    private void PlaylistBox_ContextMenuOpening(object sender, ContextMenuEventArgs e) => e.Handled = true;
+    private void PlaylistBox_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        e.Handled = true;
+        // The mouse opens the menu by itself; a position of -1 means Shift+F10 or the menu key.
+        if (e.CursorLeft >= 0 || Keyboard.FocusedElement is not DependencyObject focused || ItemsControl.ContainerFromElement(PlaylistBox, focused) is not ListBoxItem { DataContext: MediaItem item } row) return;
+        _playlistCtxItem = item;
+        PlaylistItemMenu.PlacementTarget = row;
+        PlaylistItemMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        PlaylistItemMenu.IsOpen = true;
+    }
 
     private void PlCtxPlay_Click(object sender, RoutedEventArgs e)
     {
@@ -1681,17 +1694,22 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void OnSettingsSaved(object? sender, EventArgs e)
     {
 
+        var previous = _runtimeSettings;
         var settings = App.Services.GetRequiredService<SettingsService>().Load();
         _vm.ReloadSettingsFromDisk();
         _runtimeSettings = settings;
+        ApplySavedPreferences(previous, settings);
         Localizer.Use(settings.Language);
         ApplyStartWithWindows(settings.StartWithWindows);
 
+        bool contrastChanged = ThemeService.HighContrast != settings.HighContrastMode;
+        ThemeService.SetHighContrast(settings.HighContrastMode);
         if (_vm.CurrentTheme != settings.Theme)
         {
             _vm.CurrentTheme = settings.Theme;
             SelectThemeInCombo(settings.Theme);
         }
+        else if (contrastChanged) ApplyThemeEverywhere(settings.Theme);
 
         _vm.Volume = settings.Volume;
 
@@ -1782,6 +1800,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             _prevTopmost = Topmost;
             _playlistVisibleBeforeFullscreen = _vm.IsPlaylistVisible;
 
+            _keyboardFocus.Release(this, this);
             TitleBarGrid.Visibility = Visibility.Collapsed;
             ControlBar.Visibility = Visibility.Collapsed;
             _vm.IsPlaylistVisible = false;
@@ -1816,6 +1835,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             _isFullscreen = true;
             UpdateBlackout(screen);
             ShowChromeNow();
+            ApplyFullscreenCursorLock();
         }
         else
         {
@@ -1840,11 +1860,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             ControlBar.Visibility = Visibility.Visible;
             _vm.IsPlaylistVisible = _playlistVisibleBeforeFullscreen;
 
+            _keyboardFocus.Release(this, FullscreenOsd);
             FullscreenOsd.Visibility = Visibility.Collapsed;
             FullscreenOsd.BeginAnimation(OpacityProperty, null);
             FullscreenOsd.Opacity = 0;
             FsSeekPreviewTip.Visibility = Visibility.Collapsed;
             _isFullscreen = false;
+            ReleaseFullscreenCursorLock();
             _blackout.Hide();
             Topmost = _prevTopmost;
             ApplyTopmostPolicy();
@@ -1944,6 +1966,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             _ => Color.FromArgb(0x18, 0x0F, 0x14, 0x1D)
         };
         UpdateBrushResource("ChromeTintBrush", chromeColor);
+        if (ThemeService.HighContrast)
+            foreach (var (key, color) in ThemeService.ContrastPlayerPalette(light)) UpdateBrushResource(key, color);
+        ThemeService.ApplyVideoSurfacePalette(EmptyMediaState, FullscreenOsd);
     }
 
     private void UpdateBrushResource(string key, Color color)
@@ -2023,6 +2048,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             return;
         }
         if (ShouldIgnoreKeyboard(e)) return;
+        if (HandleFocusedControlKey(e)) return;
         if (HandleMediaKey(e)) { e.Handled = true; return; }
 
         var gesture = BuildKeyGesture(e);
@@ -2302,6 +2328,17 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     }
     private void CtxExit_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void ApplyThemeEverywhere(AppTheme theme)
+    {
+        if (!_isFullscreen)
+            ThemeService.Apply(theme, this);
+        ApplyThemeAwareBrushes(theme);
+        if (_isFullscreen) Background = Brushes.Black;
+        _settingsWindow?.SyncTheme(theme);
+        _equalizerWindow?.SyncTheme(theme);
+        SyncOpenToolWindowThemes(theme);
+    }
+
     // Open editors keep their own title bar and backdrop until they are told about
     // the new theme; their content already follows the shared dynamic resources.
     private void SyncOpenToolWindowThemes(AppTheme theme)
@@ -2413,13 +2450,18 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void OnErrorOccurred(object? sender, string message)
     {
         ErrorText.Text = Localizer.Rich(message);
+        SpeakOsd(message);
         var fadeIn = new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(200));
         ErrorBanner.BeginAnimation(OpacityProperty, fadeIn);
         _errorTimer.Stop();
         _errorTimer.Start();
+    }
 
-        if (_vm.HasMedia && !_vm.IsAudioMode && IsFeatureEnabled(FeatureCatalog.PlaybackDiagnosticsAutoRecover))
-            TriggerVideoRecovery("Playback error");
+    private void OnPlaybackFailed(object? sender, PlaybackFailedEventArgs e)
+    {
+        // Another video profile cannot help a file that is missing, locked or damaged.
+        if (_vm.HasMedia && !_vm.IsAudioMode && !PlaybackFailure.IsSourceProblem(e.Reason) && IsFeatureEnabled(FeatureCatalog.PlaybackDiagnosticsAutoRecover))
+            e.Retrying = TriggerVideoRecovery("Playback error", failed: true);
     }
 
     private void RecentFilesBtn_Click(object sender, RoutedEventArgs e)

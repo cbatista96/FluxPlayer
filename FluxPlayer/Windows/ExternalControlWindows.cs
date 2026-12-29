@@ -17,7 +17,7 @@ public sealed class ExternalControlWindow : FeatureWorkbench
         var tcpPort = Text("TCP port", "18764", 5); var httpPort = Text("HTTP port", "18765", 5);
         var pipeName = Text("Profile pipe name", vm.LocalControl.PipeName); pipeName.IsReadOnly = true;
         var key = Text("Session token (changes whenever listeners restart)", vm.LocalControl.Token, 128); key.IsReadOnly = true;
-        var journal = new TextBox { IsReadOnly = true, AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, TextWrapping = TextWrapping.Wrap, Padding = new(12) }; View.Content = journal;
+        var journal = new TextBox { IsReadOnly = true, AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, TextWrapping = TextWrapping.Wrap, Padding = new(12) }; System.Windows.Automation.AutomationProperties.SetName(journal, "Activity"); View.Content = journal;
         WindowMessageControl? messages = null;
         Action("Start selected listeners", async () => { await vm.LocalControl.Start(new(pipe.IsChecked == true, tcp.IsChecked == true, http.IsChecked == true, CinemaText.Integer(tcpPort.Text, 1024, 65535), CinemaText.Integer(httpPort.Text, 1024, 65535))); if (!IsClosed) { key.Text = vm.LocalControl.Token; Status.Text = "Listeners active. HTTP /state, /rpc and /ws require Authorization: Bearer <token>. Browser Origin requests are rejected."; } });
         Action("Stop listeners", async () => { await vm.LocalControl.Stop(); if (!IsClosed) { key.Clear(); Status.Text = "Listeners stopped."; } });

@@ -19,7 +19,7 @@ public partial class LibraryLabelsWindow : FluentWindow
         InitializeComponent(); Owner = owner; _vm = vm; _paths = selected.Select(entry => entry.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var body = (UIElement)Content; Content = null; Content = ToolWindowChrome.Wrap(this, body);
         SourceInitialized += (_, _) => ThemeService.Apply(vm.CurrentTheme, this);
-        SelectionText.Text = $"Edit labels for {_paths.Length:N0} selected library {(_paths.Length == 1 ? "file" : "files")}. Adding and removing apply to the full selection.";
+        SelectionText.Text = $"{_paths.Length:N0} selected library {(_paths.Length == 1 ? "file" : "files")}. Adding and removing apply to the full selection.";
         FilesGrid.ItemsSource = selected;
         Closed += (_, _) => { _closed = true; _lifetime.Cancel(); if (!_busy) _lifetime.Dispose(); };
     }

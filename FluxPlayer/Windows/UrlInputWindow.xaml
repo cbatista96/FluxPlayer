@@ -1,4 +1,4 @@
-<ui:FluentWindow x:Class="FluxPlayer.Windows.UrlInputWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" Title="Open network URL" Width="500" MinHeight="0" SizeToContent="Height" WindowStartupLocation="CenterOwner" WindowBackdropType="Mica" ExtendsContentIntoTitleBar="True" ResizeMode="NoResize" ShowInTaskbar="False" PreviewKeyDown="Window_PreviewKeyDown">
+<ui:FluentWindow x:Class="FluxPlayer.Windows.UrlInputWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:fx="clr-namespace:FluxPlayer.Windows" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" Title="Open network URL" Width="500" MinHeight="0" SizeToContent="Height" WindowStartupLocation="CenterOwner" WindowBackdropType="Mica" ExtendsContentIntoTitleBar="True" ResizeMode="NoResize" ShowInTaskbar="False" PreviewKeyDown="Window_PreviewKeyDown">
 
     <ui:FluentWindow.Resources>
 
@@ -29,7 +29,7 @@
 
             <ui:TextBox x:Name="UrlTextBox" PlaceholderText="https://... or rtsp://..." FontSize="13" TextChanged="UrlTextBox_TextChanged" />
 
-            <TextBlock x:Name="ValidationText" FontSize="11.5" Margin="2,6,0,0" Foreground="{DynamicResource FxDangerTextBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
+            <fx:LocalizedStatusText x:Name="ValidationText" FontSize="11.5" Margin="2,6,0,0" Foreground="{DynamicResource FxDangerTextBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
 
             <Grid Margin="0,18,0,0">
                 <Button Style="{StaticResource DialogChip}" HorizontalAlignment="Left" ToolTip="Paste from clipboard (Ctrl+V)" Click="PasteBtn_Click">

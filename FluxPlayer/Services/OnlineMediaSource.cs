@@ -67,7 +67,7 @@ public static class OnlineMediaSource
     }
     private static async Task<T> InWork<T>(Func<string, Task<T>> action)
     {
-        string work = Path.Combine(Path.GetTempPath(), "FluxOnline-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(work);
+        string work = UserFolders.TempDirectory("FluxOnline-");
         try { return await action(work).ConfigureAwait(false); }
         finally { foreach (string path in Directory.EnumerateFiles(work)) File.Delete(path); Directory.Delete(work, false); }
     }

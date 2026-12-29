@@ -20,7 +20,7 @@
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
     <TieredPGO>true</TieredPGO>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <Product>FluxPlayer</Product>
     <Company>FluxPlayer</Company>
     <Authors>FluxPlayer</Authors>
@@ -55,6 +55,8 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
+    <PackageReference Include="System.Speech" Version="8.0.0" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>

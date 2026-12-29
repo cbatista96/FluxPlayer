@@ -20,7 +20,7 @@ public static class SubtitleOcr
         else { executable = FfmpegJob.Source(executable); if (!Path.GetFileName(executable).Equals("tesseract.exe", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Choose a trusted tesseract.exe, or leave the engine path empty for Windows OCR."); }
         ProcessingPalette.Excerpt(start, seconds, 120); if (interval is < 1 or > 5 || new[] { region.X, region.Y, region.Width, region.Height }.Any(v => !double.IsFinite(v)) || region.X < 0 || region.Y < 0 || region.Width < .1 || region.Height < .1 || region.X + region.Width > 1 || region.Y + region.Height > 1) throw new ArgumentException("Use a crop inside the picture, at least 10% wide/high, and a sampling interval of 1–5 seconds.");
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token); deadline.CancelAfter(TimeSpan.FromMinutes(15)); token = deadline.Token;
-        string folder = Path.Combine(Path.GetTempPath(), "FluxPlayer-OCR-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);
+        string folder = UserFolders.TempDirectory("FluxPlayer-OCR-");
         try
         {
             string N(double number) => number.ToString("0.########", CultureInfo.InvariantCulture);

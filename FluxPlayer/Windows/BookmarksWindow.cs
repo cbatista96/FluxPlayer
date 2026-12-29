@@ -19,7 +19,7 @@ public sealed class BookmarksWindow : FluentWindow
     private readonly ListBox _list = new() { SelectionMode = SelectionMode.Extended, MinHeight = 240, Margin = new Thickness(0, 8, 0, 8) };
     private readonly TextBox _filter = new() { Margin = new Thickness(0, 4, 0, 0) };
     private readonly TextBox _shift = new() { Text = "1000", Width = 90, VerticalContentAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _status = new() { MinHeight = 18, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _status = new LocalizedStatusText() { MinHeight = 18, FontSize = 12, TextWrapping = TextWrapping.Wrap };
     private readonly Action _changed;
 
     public BookmarksWindow(Window owner, MainViewModel vm, Action changed)

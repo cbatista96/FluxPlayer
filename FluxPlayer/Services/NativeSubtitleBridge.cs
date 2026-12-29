@@ -13,6 +13,8 @@ public sealed unsafe class NativeSubtitleBridge : IDisposable
     private readonly MemoryMappedViewAccessor _view;
     private readonly object _gate = new();
     private readonly SubtitleBitmapCue?[] _cached = new SubtitleBitmapCue?[8];
+    // What each slot showed at the last complete read. The native side draws a cue again for every frame, so a read often meets a write.
+    private readonly SubtitleBitmapCue?[] _shown = new SubtitleBitmapCue?[8];
     private byte* _data;
     private bool _disposed;
     public string Name { get; } = $"Local\\FluxPlayer.Subtitles.{Environment.ProcessId}.{Guid.NewGuid():N}";
@@ -59,14 +61,20 @@ public sealed unsafe class NativeSubtitleBridge : IDisposable
             for (int slot = 0; slot < 8; slot++)
             {
                 byte* cue = _data + 4096 + slot * SlotBytes;
-                int sequence = Volatile.Read(ref *(int*)cue); if ((sequence & 1) != 0 || *(int*)(cue + 4) == 0) continue;
+                int sequence = Volatile.Read(ref *(int*)cue); if ((sequence & 1) != 0) { KeepShown(slot); continue; }
+                if (*(int*)(cue + 4) == 0)
+                {
+                    Thread.MemoryBarrier(); if (sequence == Volatile.Read(ref *(int*)cue)) _shown[slot] = null; else KeepShown(slot);
+                    continue;
+                }
                 long order = *(long*)(cue + 8), stop = *(long*)(cue + 16);
                 int width = *(int*)(cue + 24), height = *(int*)(cue + 28), count = *(int*)(cue + 32), bytes = *(int*)(cue + 36); uint hash = *(uint*)(cue + 40);
                 if ((!paused && stop < now) || width is < 1 or > 16384 || height is < 1 or > 16384 || count is < 0 or > 16 || bytes is < 0 or > Payload) continue;
                 var cached = _cached[slot];
                 if (cached != null && cached.Order == order && cached.Hash == hash && cached.Width == width && cached.Height == height)
                 {
-                    Thread.MemoryBarrier(); if (sequence == Volatile.Read(ref *(int*)cue)) result.Add(cached with { Stop = stop }); continue;
+                    Thread.MemoryBarrier(); if (sequence == Volatile.Read(ref *(int*)cue)) result.Add(_shown[slot] = cached with { Stop = stop }); else KeepShown(slot);
+                    continue;
                 }
                 var regions = new List<SubtitleBitmapRegion>(); bool valid = true;
                 for (int i = 0; i < count; i++)
@@ -77,12 +85,15 @@ public sealed unsafe class NativeSubtitleBridge : IDisposable
                     var bitmap = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, pixels, w * 4); bitmap.Freeze();
                     regions.Add(new(x, y, w, h, align, alpha / 255d, bitmap));
                 }
-                Thread.MemoryBarrier(); if (!valid || sequence != Volatile.Read(ref *(int*)cue)) continue;
-                cached = new(slot, order, stop, width, height, hash, regions.ToArray()); _cached[slot] = cached; result.Add(cached);
+                Thread.MemoryBarrier(); if (sequence != Volatile.Read(ref *(int*)cue)) { KeepShown(slot); continue; }
+                if (!valid) continue;
+                cached = new(slot, order, stop, width, height, hash, regions.ToArray()); _cached[slot] = _shown[slot] = cached; result.Add(cached);
             }
             return result.OrderBy(c => c.Order).ToArray();
+
+            void KeepShown(int slot) { if (_shown[slot] is { } shown && (paused || shown.Stop >= now)) result.Add(shown); }
         }
     }
     public void Dispose()
-    { lock (_gate) { if (_disposed) return; _disposed = true; _view.SafeMemoryMappedViewHandle.ReleasePointer(); _data = null; _view.Dispose(); _mapping.Dispose(); Array.Clear(_cached); } }
+    { lock (_gate) { if (_disposed) return; _disposed = true; _view.SafeMemoryMappedViewHandle.ReleasePointer(); _data = null; _view.Dispose(); _mapping.Dispose(); Array.Clear(_cached); Array.Clear(_shown); } }
 }

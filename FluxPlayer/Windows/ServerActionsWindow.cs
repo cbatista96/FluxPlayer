@@ -29,7 +29,7 @@ public sealed class ServerActionsWindow : RemoteSourceWorkbench
         var target = new TextBlock { Text = "No active connection.", TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 12) }; Form.Children.Add(target);
         var selected = Section("Operation", () => (Group: Choice("Category", definitions.Select(d => d.Group).Distinct()), Operation: Field("Action", new ComboBox { DisplayMemberPath = "Name" })), true);
         var parameterHost = new StackPanel { Margin = new(12, 10, 12, 4) }; Form.Children.Add(new Expander { Header = "Selected action parameters", IsExpanded = true, Content = parameterHost, Margin = new(0, 0, 0, 12) });
-        var details = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 12) }; Form.Children.Add(details);
+        var details = new LocalizedStatusText { TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 12) }; Form.Children.Add(details);
         var controls = new Dictionary<string, Control>(StringComparer.Ordinal); var draft = new Dictionary<string, string>(StringComparer.Ordinal); Button? readAction = null, changeAction = null;
         string Value(Control control) => control is ComboBox combo ? combo.SelectedItem as string ?? "" : ((TextBox)control).Text;
         void Rebuild()

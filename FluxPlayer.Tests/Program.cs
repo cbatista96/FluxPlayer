@@ -25,6 +25,7 @@ internal static class Program
         ProbePendingAudioFilters = args.Contains("--probe-pending-audio-filters", StringComparer.Ordinal);
         Directory.CreateDirectory(Root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        TitleBarCloseGuard.Register(); // App.OnStartup does the same; the runner hosts production windows without it.
         int exitCode = 0;
         app.Dispatcher.InvokeAsync(async () =>
         {
@@ -855,6 +856,7 @@ internal static class Program
         await Test("Windows integration: action catalog, per-user file types and single-instance hand-over", () => PlayerMenuChecks.Integration(Root));
         await Test("Subtitle translation: LibreTranslate, DeepL and Google protocols on loopback, bounded batches, bilingual SRT, subtitle lookup and Whisper wrapper", () => TranslationChecks.Run(Root));
         await Test("Parity: mouse gestures, section repeat, bookmarks, time text, subtitle cleaning and external subtitle/audio discovery", () => ParityChecks.Managed(Root));
+        await Test("Settings preferences: video output, scaler, folders, encodings, large text and update checks", () => SettingsPreferenceChecks.Run(Root));
         await Test("Playback history: atomic sessions, UTC, bounded retention, export, cancellation, corrupt stores and clearing", () => PlaybackHistoryChecks.Managed(Root));
         await Test("Media catalog: ordered lists, protection, revisions, cross-list search, stations, bounded input and atomic failures", () => MediaCatalogChecks.Catalog(Root, wav));
         await Test("Named playlist documents: M3U8/PLS/XSPF titles, order, missing paths, copies, entities and cancellation", () => MediaCatalogChecks.Playlists(Root, wav));
@@ -913,6 +915,17 @@ internal static class Program
         await ServerActionInputGuardChecks.Run(Test);
         await ServerActionLoopbackChecks.Run(Root, Test);
         if (managedOnly) return;
+        await Test("Window close race: closing a window that is still opening raises no title bar error", WindowCloseRaceChecks.Run);
+        await Test("Interface: icon buttons and fields have accessible names", InterfaceChecks.Names);
+        await Test("Interface: shortcut tooltips keep the interface language", InterfaceChecks.ShortcutTooltips);
+        await Test("Interface: equalizer controls stay inside the window in every language", () => InterfaceChecks.EqualizerRow(Root));
+        await Test("Interface: audio card fits its full and compact rows", InterfaceChecks.AudioCard);
+        await Test("Interface: high contrast palettes in both themes", InterfaceChecks.HighContrast);
+        await Test("Interface: keyboard focus and player shortcuts", InterfaceChecks.KeyboardRules);
+        await Test("Interface: choices, tabs, menus, titles and status lines follow the language", InterfaceChecks.TranslatedChoices);
+        await Test("Playback failures: reasons of unreadable sources", () => InterfaceChecks.FailureReasons(Root));
+        await Test("Playback failures: a list keeps its missing entries", () => InterfaceChecks.MissingEntries(Root, wav));
+        await Test("Subtitle bridge: a cue stays visible while it is drawn again", GpuSubtitleChecks.ConcurrentWrites);
         await WindowSmokeChecks.Run(Root, Test);
         await DesktopCapabilityChecks.Run(Root, Test);
         await PersonalServerBrowseLoopbackChecks.Run(Root, Test);
@@ -981,6 +994,18 @@ internal static class Program
 
         if (ConversionService.FindExecutable() != null)
             await Test("Native organization and column views: tagged folders, loaded files, queue, bookmarks, remembered volume and persistence", () => NativeOrganizationChecks.Run(Root, wav));
+
+        await Test("Native transport races: stale end/error events, unreadable sources and repeat loops", () => TransportRaceChecks.Native(Root, wav));
+        await Test("Native transport stress: seeded 100-command sequence keeps engine and view on the last command", () => TransportRaceChecks.SeededStress(Root, wav));
+        await Test("Native transport order: removing playlist rows keeps the next track", () => TransportOrderChecks.PlaylistRemoval(Root, wav));
+        await Test("Native transport order: pause while a source is opening", () => TransportOrderChecks.PauseWhileOpening(Root, wav));
+        await Test("Native transport order: a recovery seek stays with its source", () => TransportOrderChecks.DeferredRecoverySeek(Root, wav));
+        await Test("Native transport order: A-B gaps yield to newer commands and sections may reach the end", () => TransportOrderChecks.SectionRepeat(Root, wav));
+        if (ConversionService.FindExecutable() != null)
+        {
+            await Test("Native transport order: embedded subtitles start without the subtitle module", () => TransportOrderChecks.EmbeddedSubtitleFallback(Root));
+            await Test("Native transport order: stopping while subtitles start returns promptly", () => TransportOrderChecks.StopWithNewSubtitles(Root));
+        }
 
         await Test("Native folder playback: explicit play with autoplay off, enqueue and stale selections", async () =>
         {
@@ -1430,7 +1455,7 @@ internal static class Program
                 new SettingsService(Path.Combine(Root, "vm-settings")).Save(restoredSettings);
                 vm.ReloadSettingsFromDisk();
                 vm.RestorePlaylist();
-                Assert(!vm.HasMedia && vm.Playlist.Count == 2 && vm.CurrentIndex == 1, "Restored selection skips missing entries");
+                Assert(!vm.HasMedia && vm.Playlist.Count == 3 && vm.CurrentIndex == 2 && vm.Playlist[0].Error == PlaybackFailure.NotFound && !vm.Playlist[1].HasError, "A restored list keeps a missing entry and says so");
                 vm.PlayPauseCommand.Execute(null);
                 await Until(() => Task.FromResult(vm.IsPlaying && vm.CurrentItem?.FilePath == wav), 5000);
                 vm.StopCommand.Execute(null); await vm.ShutdownAsync();

@@ -36,7 +36,7 @@ public sealed class DuplicateFilesWindow : FluentWindow
         HeadersVisibility = DataGridHeadersVisibility.Column,
         GridLinesVisibility = DataGridGridLinesVisibility.None
     };
-    private readonly TextBlock _status = new() { Text = "Ready to scan the current library.", TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _status = new LocalizedStatusText() { Text = "Ready to scan the current library.", TextWrapping = TextWrapping.Wrap };
     private readonly ProgressBar _progress = new() { Height = 4, Maximum = 1, Margin = new Thickness(0, 12, 0, 12) };
     private readonly Button _scan = new() { Content = "Scan library", Padding = new Thickness(16, 8, 16, 8) };
     private readonly Button _cancel = new() { Content = "Cancel scan", IsEnabled = false, Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(16, 8, 16, 8) };
